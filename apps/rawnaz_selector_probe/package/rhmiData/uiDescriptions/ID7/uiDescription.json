@@ -1,0 +1,111 @@
+{
+  "schemaVersion": "1.3.0",
+  "containers": {
+    "1": {
+      "type": "state",
+      "name": "SETTINGS",
+      "components": {
+        "2": {
+          "type": "label",
+          "name": "AT_START",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_RAWNAZ_SELECTOR_PROBE_AT_START",
+                "type": "StringId"
+              }
+            }
+          ]
+        },
+        "3": {
+          "type": "label",
+          "name": "SAVED",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_RAWNAZ_SELECTOR_PROBE_SAVED",
+                "type": "StringId"
+              }
+            }
+          ]
+        },
+        "4": {
+          "type": "button",
+          "name": "M8",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 2,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_RAWNAZ_SELECTOR_PROBE_M8",
+                "type": "StringId"
+              }
+            }
+          ]
+        },
+        "5": {
+          "type": "button",
+          "name": "OFF",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 2,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_RAWNAZ_SELECTOR_PROBE_OFF",
+                "type": "StringId"
+              }
+            }
+          ]
+        },
+        "6": {
+          "type": "title",
+          "name": "SETTINGS_TITLE",
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_RAWNAZ_SELECTOR_PROBE_SETTINGS_TITLE",
+                "type": "StringId"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "rawnaz_selector_probe",
+  "version": "0.1.0",
+  "main": "javascript/main.js",
+  "mguHmi": [
+    "ID7"
+  ],
+  "oapAppSettings": {
+    "maxDiskUsage": 1048576,
+    "cpuLimit": 20,
+    "memoryThresholdKB": 131072,
+    "priority": "PRIO_LOW",
+    "visibility": "FOREGROUND",
+    "latencyClass": "FOREGROUND",
+    "loggingId": "RASP",
+    "userLoginRequired": false,
+    "backgroundPriority": 200,
+    "someipManifest": "manifest.json"
+  }
+}

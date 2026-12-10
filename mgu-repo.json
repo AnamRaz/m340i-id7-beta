@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "id": "rawnaz_selector_probe",
+      "kind": "app",
+      "title": "M8 Selector Test",
+      "description": "Parked settings persistence probe. Controls only its own saved choice.",
+      "path": "apps/rawnaz_selector_probe",
+      "build": "unit",
+      "optional": true,
+      "uninstallable": true,
+      "mguHmi": [
+        "ID7"
+      ]
+    }
+  ]
+}
