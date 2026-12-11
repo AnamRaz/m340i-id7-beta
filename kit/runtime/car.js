@@ -108,42 +108,80 @@ class Car {
         this.S = Object.assign({}, SCALE, over);
         this.live = {}; this.lastCar = 0; this.listeners = [];
         this.sim = new Sim(); this.simData = this.sim.sample();
+        this.counts = {}; this.sampleAt = {};
+        // A negative report from either transmission channel vetoes the other.
+        this.parkReports = Object.create(null);
+        this.stationarySampleAt = null;
         this.demoActive = false; this.guess = new GearGuess();
         const sc = (k, raw) => {
             const c = this.S[k];
             if (!c || raw === undefined || raw === null || raw === c.invalid || (c.invalidFrom !== undefined && raw >= c.invalidFrom)) return null;
             return raw * c.factor + (c.offset || 0);
         };
-        const put = (k, v, tick) => {
+        const put = (k, v, tick, at) => {
             if (v === null || v === undefined || (typeof v === 'number' && !isFinite(v))) return;
-            this.live[k] = v; this.lastCar = Date.now();
+            this.live[k] = v; this.lastCar = Date.now(); this.sampleAt[k] = at === undefined ? this.lastCar : at;
+            this.counts[k] = (this.counts[k] || 0) + 1;      // readings per field, for an app's readings check
             // learned gear while driving; nothing at a standstill - the guess can't tell P, N or D
             // there, and "N" shown in park or in D was wrong
-            if (k === 'rpm' || k === 'speed') { const g = this.guess.feed(this.live.rpm, this.live.speed); if (g !== null || this.live.speed < 3) this.guessed = this.live.speed < 3 ? undefined : g; }
+            if (k === 'rpm' || k === 'speed') { const g = this.guess.feed(this.live.rpm, this.live.speed, this.live.gear); if (g !== null || this.live.speed < 3) this.guessed = this.live.speed < 3 ? undefined : g; }
             if (tick && !this.demoActive) this._emit(this.live, this.lastCar);
         };
         const watches = {};
+        const parkChanged = () => { if (this.onParkInput) this.onParkInput(); };
         const add = (iface, field, fn) => { (watches[iface] = watches[iface] || {})[field] = fn; };
-        if (groups.includes('rpm')) add('de.bmw.infotainment.vehicle.CDS', 'statusEngineSpeed2', (v) => put('rpm', sc('rpm', v.actualValueRPMEngineCrankshaft), true));
+        const reading = (key, raw, at) => {
+            const age = at === undefined ? 0 : Date.now() - at;
+            if (!Number.isInteger(raw) || raw < 0 || raw >= 65535 || !(age >= 0 && age <= 1000)) {
+                delete this.live[key];
+                delete this.sampleAt[key];
+                parkChanged();
+                return;
+            }
+            put(key, sc(key, raw), true, at);
+        };
+        if (groups.includes('rpm')) add('de.bmw.infotainment.vehicle.CDS', 'statusEngineSpeed2',
+            (v, origin, at) => reading('rpm', v == null ? undefined : v.actualValueRPMEngineCrankshaft, at));
         if (groups.includes('temps')) add('de.bmw.infotainment.vehicle.CDS', 'statusEngineTemperature', (v) => { put('coolant', sc('temp', v.temperatureEngineDrive)); put('oil', sc('temp', v.temperatureEngineOilDrive)); });
-        if (groups.includes('speed')) add('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', (v) => put('speed', sc('speed', v.speedVehicleCentreOfGravity), true));
+        if (groups.includes('speed')) add('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', (v, origin, at) => {
+            const raw = v == null ? undefined : v.speedVehicleCentreOfGravity;
+            if (typeof raw !== 'number' || sc('speed', raw) !== 0) this.stationarySampleAt = null;
+            else if (origin !== 'readback') this.stationarySampleAt = Date.now();
+            parkChanged();
+            reading('speed', raw, at);
+        });
         if (groups.includes('accel')) {
             add('de.bmw.infotainment.vehicle.CDS2', 'statusLongitudinalAccelerationMassCenter', (v) => { const a = sc('accel', v.longitudinalAccelerationCentreOfGravity); put('gLong', a === null ? null : a / 9.80665, true); });
             add('de.bmw.infotainment.vehicle.CDS2', 'statusLateralAccelerationMassCenter', (v) => { const a = sc('accel', v.lateralAccelerationCentreOfGravity); put('gLat', a === null ? null : a / 9.80665); });
         }
         if (groups.includes('gear')) {
-            add('de.bmw.infrastructure.VehicleInformation', 'statusGearboxDrive', (v) => {
-                const g = gearOf(v.statusActualGearDrive), s = stageOf(v.statusActualStageDrive);
-                if (s !== undefined) put('stage', s);
+            add('de.bmw.infrastructure.VehicleInformation', 'statusGearboxDrive', (v, origin) => {
+                const stage = v && v.statusActualStageDrive;
+                if (stage !== 1 && stage !== 'P') this.parkReports.gearbox = null;
+                else if (origin !== 'readback') this.parkReports.gearbox = Date.now();
+                parkChanged();
+                const g = gearOf(v && v.statusActualGearDrive), s = stageOf(stage);
+                if (s === undefined) {
+                    delete this.live.stage;
+                    delete this.sampleAt.stage;
+                } else put('stage', s);
+                if (!v) return;
                 put('program', programOf(v));
                 if (g !== undefined) put('gear', g);
             });
             const selSeen = [];
-            add('de.bmw.infrastructure.VehicleInformation', 'DataPowerTrain2', (v) => {
+            add('de.bmw.infrastructure.VehicleInformation', 'DataPowerTrain2', (v, origin) => {
                 const raw = v && v.statusGearSelectionDrive, sel = selectionOf(raw);
+                if (raw !== 3 && raw !== 'P') this.parkReports.selector = null;
+                else if (origin !== 'readback') this.parkReports.selector = Date.now();
+                parkChanged();
                 if (selSeen.length < 12 && selSeen.indexOf(String(raw)) < 0) { selSeen.push(String(raw)); this.log.info('gear selection: ' + JSON.stringify(raw)); }
+                // NP, startup sentinels and absent values revoke the last known stage.
+                if (!sel || sel.stage === undefined) {
+                    delete this.live.stage;
+                    delete this.sampleAt.stage;
+                } else put('stage', sel.stage);
                 if (!sel) return;
-                if (sel.stage !== undefined) put('stage', sel.stage);
                 put('gear', sel.gear);
             });
         }
@@ -162,7 +200,17 @@ class Car {
         // a while" doesn't mean "no car": once a signal's provider is there, stay on live data
         this.subs = [];
         this.t0 = Date.now();
-        Object.keys(watches).forEach((iface) => ctx.signals.watch(iface, inst[iface] || '1', watches[iface], this.log, pollMs[iface] ? { pollMs: pollMs[iface] } : undefined)
+        Object.keys(watches).forEach((iface) => ctx.signals.watch(iface, inst[iface] || '1', watches[iface], this.log, {pollMs: pollMs[iface], onLost: () => {
+            if (iface === 'de.bmw.infrastructure.VehicleInformation') this.parkReports = Object.create(null);
+            if (iface === 'de.bmw.infotainment.vehicle.Vehicle2') {
+                this.stationarySampleAt = null;
+                delete this.live.speed; delete this.sampleAt.speed;
+            }
+            if (iface === 'de.bmw.infotainment.vehicle.CDS') {
+                delete this.live.rpm; delete this.sampleAt.rpm;
+            }
+            parkChanged();
+        }})
             .then((s) => { this.subs.push(s); this.log.info('signal ' + iface.split('.').pop() + (s.error ? ' error: ' + s.error : ' subscribed')); }));
 
         // demo feed (20 Hz) - also keeps the sim warm so switching is seamless. On a busy or
@@ -180,6 +228,13 @@ class Car {
                 if (d) this._emit(this.simData, simT);
             }
         }, 50);
+    }
+
+    parkedAtRest(now) {
+        const fresh = at => typeof at === 'number' && now >= at && now - at <= 1000;
+        const reports = Object.keys(this.parkReports);
+        return !this.demoActive && fresh(this.stationarySampleAt) && reports.length > 0 &&
+            reports.every(source => fresh(this.parkReports[source]));
     }
 
     /** Has the car answered: a value arrived, or a signal's provider is available. */

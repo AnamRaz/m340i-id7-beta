@@ -118,6 +118,12 @@ class Page {
      * the screen (the other app steps aside), Cancel changes nothing. Any pick here ends our own stepping aside.
      */
     chooseLayout(key, v) {
+        if (this.ctx.spec.id === 'rawnaz_m340i_m8') {
+            this.hud.stopParkedGauge();
+            this.set(key, v);
+            if (v === 'm8' && key === this.lookKey()) this.hud.tryParkedGauge();
+            return;
+        }
         const scr = this.hud.screen;
         if (v === 'off' || !scr || !scr.otherOn()) {
             if (scr) scr.release();

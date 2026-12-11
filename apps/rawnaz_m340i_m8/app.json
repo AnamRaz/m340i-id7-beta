@@ -1,8 +1,9 @@
 {
-  "id": "cluster_themes",
-  "title": "Cluster Themes",
-  "description": "Redraws the instrument cluster: GT3 race dash, M-style, M view, Vector (with a music panel), Sport, Minimal, Track, Drag, Rally, Retro 80s, Cruise, Dyno (BMW-coloured readout tiles) or Ribbon (with holiday editions), with shift lights, boost, temps, tyres, a G-meter and a 0-60 timer",
-  "version": "0.19.11",
+  "id": "rawnaz_m340i_m8",
+  "sdkFree": true,
+  "title": "M340i M8 parked tach",
+  "description": "Manual parked M8 tach on the iDrive 7 center map surface.",
+  "version": "0.37.5",
   "vendor": "custom",
   "loggingId": "OAC1",
   "autostart": true,
@@ -102,7 +103,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "Cluster Themes",
+      "title": "M340i M8 parked tach",
       "buttons": [
         [
           "BTN_SETTINGS",
@@ -116,7 +117,7 @@
       "key": "hudLayout",
       "label": "Theme (when not by drive mode)",
       "type": "choice",
-      "default": "gt3",
+      "default": "off",
       "options": [
         [
           "off",
@@ -192,7 +193,7 @@
       "key": "byMode",
       "label": "Change with SPORT / COMFORT / ECO PRO",
       "type": "bool",
-      "default": true
+      "default": false
     },
     {
       "key": "inComfort",
@@ -266,7 +267,7 @@
       "key": "inSport",
       "label": "In Sport",
       "type": "choice",
-      "default": "gt3",
+      "default": "off",
       "options": [
         [
           "off",
@@ -402,7 +403,7 @@
       "key": "inHybrid",
       "label": "In Hybrid",
       "type": "choice",
-      "default": "same",
+      "default": "off",
       "options": [
         [
           "same",
@@ -474,7 +475,7 @@
       "key": "inElectric",
       "label": "In Electric",
       "type": "choice",
-      "default": "same",
+      "default": "off",
       "options": [
         [
           "same",
@@ -568,11 +569,11 @@
       "options": [
         [
           "us",
-          "mph, °F, psi"
+          "mph, Â°F, psi"
         ],
         [
           "metric",
-          "km/h, °C, bar"
+          "km/h, Â°C, bar"
         ]
       ]
     },
@@ -588,11 +589,11 @@
         ],
         [
           "c",
-          "°C"
+          "Â°C"
         ],
         [
           "f",
-          "°F"
+          "Â°F"
         ]
       ]
     },
@@ -990,7 +991,7 @@
       "key": "warnOil",
       "label": "Oil temperature warning",
       "type": "number",
-      "unit": "°C",
+      "unit": "Â°C",
       "default": 130,
       "steps": [
         0,
@@ -1009,7 +1010,7 @@
       "key": "warnCoolant",
       "label": "Coolant temperature warning",
       "type": "number",
-      "unit": "°C",
+      "unit": "Â°C",
       "default": 115,
       "steps": [
         0,
