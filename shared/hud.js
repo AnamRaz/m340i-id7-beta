@@ -1188,6 +1188,8 @@ class HudApp {
 
     /** The layout name to show now: per drive mode when that's on and known, else the plain setting. */
     _layoutName() {
+        // Parked-release identity never activates an upstream panel layout from preferences.
+        if (this.ctx.spec.id === 'rawnaz_m340i_m8') return 'off';
         if (this.screen && this.screen.yielded) return 'off';
         if (this.claimBy) return 'off';
         if (this.vstate.hold()) return 'off';           // the switch-off guard (_vehKeep keeps what is up at 8)
