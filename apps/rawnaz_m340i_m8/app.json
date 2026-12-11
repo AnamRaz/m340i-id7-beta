@@ -1,9 +1,9 @@
 {
   "id": "rawnaz_m340i_m8",
   "sdkFree": true,
-  "title": "M340i M8 parked tach",
+  "title": "M340i M8 stationary validation",
   "description": "Manual parked M8 tach on the iDrive 7 center map surface.",
-  "version": "0.37.5",
+  "version": "0.37.6",
   "vendor": "custom",
   "loggingId": "OAC1",
   "autostart": true,
@@ -103,7 +103,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "M340i M8 parked tach",
+      "title": "M340i M8 stationary validation",
       "buttons": [
         [
           "BTN_SETTINGS",

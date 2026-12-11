@@ -17,7 +17,7 @@ hu.settings.set('demo','off');hu.settings.set('byMode',true);hu.settings.set('in
 const gear=g=>hu.feed('de.bmw.infrastructure.VehicleInformation','DataPowerTrain2',{statusGearSelectionDrive:g});
 const speed=v=>hu.feed('de.bmw.infotainment.vehicle.Vehicle2','statusCarSpeed2',{speedVehicleCentreOfGravity:v});
 const rpm=v=>hu.feed('de.bmw.infotainment.vehicle.CDS','statusEngineSpeed2',{actualValueRPMEngineCrankshaft:v});
-function check(){
+async function check(){
  assert(page);assert.strictEqual(sessions.length,0);
  const choose=()=>page.chooseLayout(page.lookKey(),'m8');
  choose();assert.strictEqual(sessions.length,0);
@@ -28,6 +28,19 @@ function check(){
  choose();page.chooseLayout(page.lookKey(),'off');assert.strictEqual(drops,3);
  choose();sessions[3].sock.emit('close');assert.strictEqual(drops,4);sessions[3].emit('ready');assert.strictEqual(layers.length,4);
  preHello=true;choose();sessions[4].sock.emit('close');sessions[4].emit('ready');assert.strictEqual(layers.length,4);preHello=false;
- choose();const hr=process.hrtime;process.hrtime=()=>[11,0];setTimeout(()=>{process.hrtime=hr;assert.strictEqual(drops,5);assert.strictEqual(closed,6);console.log('PASS packaged settings, saved mode, absent telemetry, map-only tach, ambiguous Park, speed, Off, established and pre-hello disconnect, no rearm, timeout');process.exit(0)},70);
+ choose();
+ for (let i=0;i<22;i++) {
+   gear(3);speed(0);rpm(3200);
+   await new Promise(resolve=>setTimeout(resolve,500));
+ }
+ assert.strictEqual(drops,4);
+ // Silence from the selector must end the layer even with continued live RPM and speed.
+ for (let i=0;i<4;i++) {
+   speed(0);rpm(3200);
+   await new Promise(resolve=>setTimeout(resolve,300));
+ }
+ assert.strictEqual(drops,5);assert.strictEqual(closed,6);
+ console.log('PASS packaged stationary validation beyond 10s, Park silence, movement, Off, invalid gear and renderer loss');
+ process.exit(0);
 }
-setTimeout(()=>{try{check()}catch(e){console.error(e.stack);process.exit(1)}},350);
+setTimeout(()=>check().catch(e=>{console.error(e.stack);process.exit(1)}),350);

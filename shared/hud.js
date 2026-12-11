@@ -1229,7 +1229,7 @@ class HudApp {
         const trial = {client, car, ref: null, timer: null};
         this.parkedGauge = trial;
         const stop = () => { if (this.parkedGauge === trial) this.stopParkedGauge(); };
-        const valid = () => this.parkedGauge === trial && (continuous || process.hrtime(started)[0] < 10) && eligible(Date.now());
+        const valid = () => this.parkedGauge === trial && (trial.ref !== null || process.hrtime(started)[0] < 10) && eligible(Date.now());
         const tick = () => {
             if (!valid()) return stop();
             if (trial.ref === null) return;
@@ -1240,9 +1240,14 @@ class HudApp {
             trial.rpm = trial.lastMs === undefined ? raw :
                 trial.rpm + (raw - trial.rpm) * (1 - Math.exp(-(elapsed - trial.lastMs) / 40));
             trial.lastMs = elapsed;
-            if (continuous) {
+            {
                 const clock = process.hrtime(trial.layerStarted);
-                const oldest = Math.min(car.sampleAt.rpm, car.sampleAt.speed);
+                const samples = [car.sampleAt.rpm, car.sampleAt.speed];
+                if (!continuous) {
+                    samples.push(car.stationarySampleAt);
+                    Object.keys(car.parkReports).forEach(key => samples.push(car.parkReports[key]));
+                }
+                const oldest = Math.min.apply(null, samples);
                 const remaining = Math.max(0, 1000 - (Date.now() - oldest));
                 client.uniform(trial.ref, 'u_expires', [clock[0] + clock[1] / 1e9 + remaining / 1000]);
             }
@@ -1267,7 +1272,7 @@ class HudApp {
             // Mirrored MIT M View scale path, without the upstream panel, speed scale or labels.
             const shader = [
                 'precision mediump float; varying vec2 v_uv; uniform float u_level; uniform highp float u_time;',
-                continuous ? 'uniform highp float u_expires;' : 'const float u_expires=10.;',
+                'uniform highp float u_expires;',
                 'void seg(vec2 p,vec2 a,vec2 b,float start,float span,inout float d,inout float level){vec2 ab=b-a;float t=clamp(dot(p-a,ab)/dot(ab,ab),0.,1.);float e=length(p-a-ab*t);if(e<d){d=e;level=start+span*t;}}',
                 'void main(){if(u_time>=u_expires){gl_FragColor=vec4(0.);return;}vec2 p=v_uv*vec2(88.,120.);float d=999.,level=0.;',
                 'seg(p,vec2(4.000,116.000),vec2(13.393,116.000),0.00000,0.04311,d,level);',
