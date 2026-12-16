@@ -585,54 +585,66 @@ float rIn(float a, float b, float r) {          // two "inside" distances (posit
     return -(min(-r, max(-a, -b)) + length(max(vec2(r - a, r - b), 0.0)));
 }
 vec4 gauge(vec2 p, vec4 g, float zones, vec4 c) {
+    // M8 Cluster (Dec 16 2026, after close-ups of the car's own M8): not the round bracket but the M8's angled one, a
+    // slanted side (as the rev blades lean) that turns through one rounded corner into a short flat run along the bottom,
+    // both ends cut on a slant to a point at the outer edge; a thin chrome line just outside it with short white marks at
+    // empty, the quarters and full. The level reads along the glass, from the bottom end (empty / cold) up to the top.
     float k = g.z / 120.0;
     vec2 q = (p - g.xy) / k;
-    if (q.x < -140.0 || q.x > 70.0 || q.y < -22.0 || q.y > 140.0) return c;
+    if (q.x < -140.0 || q.x > 70.0 || q.y < -24.0 || q.y > 134.0) return c;
     float v = clamp(g.w, 0.0, 1.0);
-    // the shared end cuts: the top at y -10, the bottom along a ray from the bezel's centre
-    vec2 qb = q - vec2(-13.0, 11.0);
-    float ae = radians(zones > 0.5 ? 100.0 : 75.0);
-    float ends = min(q.y + 10.0, dot(qb, vec2(-sin(ae), cos(ae))));            // positive on the dial's side of both cuts
-    // the bezel: double-edged and hatched
-    float rb = length(qb);
-    float bez = rIn(min(rb - 112.5, 124.0 - rb), ends, 2.0);
-    if (bez > -1.5) {
-        float ab = atan(qb.y, qb.x);
-        float hatch = step(0.5, fract(ab * 30.0));
-        float edge = cov(abs(bez) * k - 0.8);
-        c = over(vec4(0.8, 0.82, 0.88, min(1.0, cov(-bez * k) * (0.4 + 0.35 * hatch) + 0.7 * edge)), c);
-    }
+    vec2 T = vec2(-118.0, -10.0);                       // the outer edge at the top
+    vec2 d1 = normalize(vec2(0.4, 1.0));                // down the slanted side
+    vec2 n1 = vec2(d1.y, -d1.x);                        // into the dial from the side
+    float yB = 118.0, R = 40.0, xE = 36.0;              // the bottom's outer edge, the corner's round, the run's end
+    float sa = dot(q - T, n1);                          // inside the side's outer line
+    float sb = yB - q.y;                                // inside the bottom's outer line
+    float dOut = rIn(sa, sb, R);
+    float ws = mix(6.0, 15.0, clamp((q.y + 10.0) / 110.0, 0.0, 1.0)), wb = 13.0;   // glass thickness: thin at the top
+    float dIn = rIn(sa - ws, sb - wb, max(R - 12.0, 4.0));
+    float endTop = q.y + 10.0 - 0.45 * (sa);            // the top cut, slanted to a point at the outer edge
+    float endBot = xE - q.x - 0.45 * (sb);              // the bottom cut, likewise
+    float ends = min(endTop, endBot);
+    // the distance along the glass from its bottom end: the run, the corner, the side
+    vec2 Cc = vec2(0.0, yB - R);
+    Cc.x = T.x + (Cc.y - T.y) * d1.x / d1.y + R / n1.x; // R inside the side line, at the corner's height
+    vec2 rel = q - Cc;
+    float thc = acos(clamp(dot(vec2(0.0, 1.0), -n1), -1.0, 1.0));
+    float sRun = xE - Cc.x;
+    float sTot = sRun + thc * R + dot(Cc - T, d1);
+    float s;
+    if (rel.x > 0.0) s = xE - q.x;
+    else if (dot(rel, d1) < 0.0) s = sRun + thc * R + dot(-rel, d1);
+    else s = sRun + R * acos(clamp(dot(normalize(rel), vec2(0.0, 1.0)), -1.0, 1.0));
+    float u = clamp(s / sTot, 0.0, 1.0);
+    // the scale's ends a little in from the cuts
+    float u0 = 0.04, u1 = 0.97;
+    float uv = mix(u0, u1, v);
+    // the chrome line outside the glass
+    float lineA = cov((abs(dOut + 6.0) - 0.9) * k) * cov(-ends * k - 2.0 * k + 1.0);
+    c = over(vec4(0.78, 0.8, 0.86, 0.85 * lineA), c);
+    float t = 999.0;
+    for (int i = 0; i < 5; i++) t = min(t, abs(u - mix(u0, u1, float(i) * 0.25)) * sTot);
+    float tick = cov((t - 0.9) * k) * cov((abs(dOut + 3.5) - 3.0) * k);
+    c = over(vec4(0.97, 0.98, 1.0, tick), c);
     // the glass
-    float dOut = 120.0 - length(q);
-    float dIn = length(q - vec2(57.0, -68.0)) - 180.0;
-    float inside = rIn(min(dOut, dIn), ends, 2.0);
+    float inside = rIn(min(dOut, -dIn), ends, 1.5);
     if (inside > -1.5) {
-        float f = clamp(dOut / max(dOut + max(dIn, 0.0), 1.0), 0.0, 1.0);        // 0 at the outer edge, 1 at the inner
-        float yv = zones > 0.5 ? mix(97.0, 7.0, v) : mix(100.0, 2.0, v);
-        float lit = clamp((q.y - yv) * k + 0.5, 0.0, 1.0);                        // below the level line
+        float f = clamp(dOut / max(dOut - dIn, 1.0), 0.0, 1.0);                  // 0 at the outer edge, 1 at the inner
+        float lit = clamp((uv - u) * sTot * k + 0.5, 0.0, 1.0);                  // below the level
         vec4 dark = vec4(0.55, 0.57, 0.63, 0.16);
         vec4 bright = vec4(mix(vec3(0.96, 0.97, 0.99), vec3(0.55, 0.57, 0.63), f), mix(1.0, 0.55, f));
         vec4 glass = mix(dark, bright, lit);
         float a = cov(-inside * k);
         c = over(vec4(glass.rgb, glass.a * a), c);
         c = over(vec4(0.85, 0.87, 0.92, 0.45 * cov(abs(inside * k) - 0.6) * (1.0 - lit)), c);   // the unlit glass's outline
-        // the M8's coloured ends (M8 Cluster, Dec 16 2026, after a photo of the car's own cluster): fuel red at the reserve
-        // foot; oil blue while cold at the foot and red at the hot top
-        // (measured along the glass from its two end cuts, so the bottom's flat run doesn't turn it all red)
-        float fromBot = dot(qb, vec2(-sin(ae), cos(ae)));
-        float foot = clamp(((zones > 0.5 ? 20.0 : 14.0) - fromBot) * k + 0.5, 0.0, 1.0) * step(40.0, q.y);
-        float head = clamp((12.0 - (q.y + 10.0)) * k + 0.5, 0.0, 1.0);
+        // the coloured ends: fuel red at reserve; oil blue while cold, red when hot
+        float foot = clamp(((zones > 0.5 ? 0.11 : 0.08) - u) * sTot * k + 0.5, 0.0, 1.0);
+        float head = clamp((u - 0.93) * sTot * k + 0.5, 0.0, 1.0);
         vec3 cold = vec3(0.2, 0.45, 1.0);
         c = over(vec4(zones > 0.5 ? cold : u_red, 0.9 * a * foot), c);
         if (zones > 0.5) c = over(vec4(u_red, 0.9 * a * head), c);
-        c = over(vec4(u_red, a * cov(abs(q.y - yv) * k - 1.2)), c);                              // the level, inside the glass only
-    }
-    // the bezel's scale marks at empty, quarters and full (the M8's short white notches)
-    if (bez > -1.5) {
-        float y0 = zones > 0.5 ? 97.0 : 100.0, y1 = zones > 0.5 ? 7.0 : 2.0;
-        float t = 999.0;
-        for (int i = 0; i < 5; i++) t = min(t, abs(q.y - mix(y0, y1, float(i) * 0.25)));
-        c = over(vec4(0.97, 0.98, 1.0, cov(t * k - 1.0) * cov(-bez * k)), c);
+        c = over(vec4(u_red, a * cov(abs(u - uv) * sTot * k - 1.2)), c);       // the level, across the glass
     }
     return c;
 }
