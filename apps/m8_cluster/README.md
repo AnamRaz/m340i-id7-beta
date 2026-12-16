@@ -17,11 +17,26 @@ writes to the car's modules. It draws through cluster-render, and BMW's warnings
 
 ## Install
 
-1. In the MGU Store, install cluster-render if it is not there.
-2. Add this repository as a Store source (Sign in with GitHub first if the repository is private) and install **M8 Cluster**.
-3. Parked, open **M8 Cluster** from the apps menu. M8 is on in Comfort, Sport and Eco Pro.
-4. Still parked, check: the seat belt light, the gear and drive mode block at the bottom right, and that a door left open
+1. In the MGU Store, install **cluster-render** from the source `robertnisipeanu/idrive-apps`, or update it if it is there.
+   M8 Cluster draws nothing without it.
+2. Uninstall **Cluster Themes** (jsbaughman/apps or bimmer-lab/apps), **Cluster Themes Pro** and any other cluster theme app,
+   or set each to Off in every drive mode. Two cluster apps get in each other's way.
+3. In the Store, **Settings, Add source**, enter `AnamRaz/m340i-id7-beta`, and follow the **main** branch if it asks.
+   Install **M8 Cluster**.
+4. Parked, open **M8 Cluster** from the apps menu at least once, and pick **M8** on its page. The theme should replace
+   BMW's cluster within a few seconds.
+5. Still parked, check the seat belt light, the gear and drive mode block at the bottom right, and that a door left open
    brings up BMW's own warning.
+
+## If the cluster stays on BMW's own
+
+Read the last line of the Settings tab on the M8 Cluster page. It says why nothing is drawn:
+
+- **cluster-render is not installed or not running:** install or update cluster-render (step 1), then restart the car.
+- **connecting to cluster-render:** wait a few seconds; if it stays, update cluster-render and restart the car.
+- **another app has the screen:** pick M8 on this page to take it back, and remove the other app (step 2).
+- **paused: the car is off or switching on / off:** start the car (ready to drive), and it comes back.
+- **off ... BMW's own cluster shows:** the drive mode is set to Off; pick M8 for it.
 
 ## Turn off and roll back
 
