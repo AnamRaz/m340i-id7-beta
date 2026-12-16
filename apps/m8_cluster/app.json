@@ -579,6 +579,24 @@
       ]
     },
     {
+      "key": "shiftAt",
+      "label": "Shift lights from",
+      "type": "number",
+      "unit": "rpm",
+      "default": 3000,
+      "steps": [
+        3000,
+        3500,
+        4000,
+        4500,
+        5000,
+        5500,
+        6000,
+        6500,
+        7000
+      ]
+    },
+    {
       "key": "coldGuard",
       "label": "Cold-engine rev guard",
       "type": "bool",

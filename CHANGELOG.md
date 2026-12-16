@@ -38,4 +38,7 @@
 - Now playing shows a seek bar (white up to the song's place, with a dot) in place of the time played and left.
 - The top reads LEGGY, spaced out, in Metal Mania, a free heavy-metal style typeface (SIL Open Font License 1.1, see
   NOTICE), in place of the M stripes and the model badge. The Badge tab no longer changes the top of this theme.
+- Shift lights come on from 3,000 rpm (new setting "Shift lights from", 3,000 to 7,000 rpm; before, they came on 300 rpm under
+  the redline, 6,700 rpm) and flash: the rev blades go red and back 4 times a second, where
+  they were solid red.
 

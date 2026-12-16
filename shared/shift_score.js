@@ -4,7 +4,7 @@
  * from cauliflowermossgrape's Redline app (apps/redline/main.js, MIT, Copyright (c) 2026
  * cauliflowermossgrape; updated from Redline 2.0.40), with the petrol defaults this car needs:
  *
- *  - shift point = redline - "shiftBefore" (never below 2500 rpm)
+ *  - shift point = redline - "shiftBefore" (never below 2500 rpm), or "shiftAt" where that is lower (M8 Cluster)
  *  - cold guard ("coldGuard" on): until the oil reaches 80 °C the shift point is pulled down to
  *    4500 rpm at 30 °C oil and climbs with the oil temperature, in 50 rpm steps
  *  - every upshift (gear number +1; or, with no gear signal, rpm falling over 18 % within 0.4 s
@@ -83,7 +83,11 @@ class ShiftScore {
         return (this.redline() && this.shareLast) || this.own;
     }
 
-    _normal() { const o = this.opts(); return Math.max(2500, o.redline - o.shiftBefore); }
+    _normal() {
+        const o = this.opts(), n = Math.max(2500, o.redline - o.shiftBefore);
+        // "shiftAt" (M8 Cluster 1.2.0, "Shift lights from"): the shift point at that rpm, if it's under the one above
+        return isNum(o.shiftAt) && o.shiftAt > 0 ? Math.max(2500, Math.min(n, o.shiftAt)) : n;
+    }
 
     /** Our own shift point: lowered while the oil is cold (cold guard on). */
     _ownPoint(oil) {

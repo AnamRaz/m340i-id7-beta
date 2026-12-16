@@ -55,5 +55,5 @@ Read the last line of the Settings tab on the M8 Cluster page. It says why nothi
 
 ## Defaults for this car
 
-Redline 7,000 rpm with the shift point 300 rpm before it, 59 litre tank, US units, US Eastern time. The top reads LEGGY in Metal Mania (SIL Open Font License 1.1); the Badge tab doesn't change it in this theme.
+Redline 7,000 rpm, shift lights from 3,000 rpm (flashing red, 4 times a second), 59 litre tank, US units, US Eastern time. The top reads LEGGY in Metal Mania (SIL Open Font License 1.1); the Badge tab doesn't change it in this theme.
 All of them are on the Settings tab.

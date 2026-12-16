@@ -72,7 +72,7 @@ mgu.run({
                 gaugeFill: ['apex'], rightPanel: ['apex'], cameraNotch: ['apex', 'circuit', 'vetro'], vetroCamTach: ['apex', 'circuit', 'vetro'],
                 clock: ['m8'], timeZone: ['m8'],   // M8 draws its own clock
             },   // no theme here has shift lights: Alerts shows the warnings alone
-            settings: ['units', 'tempUnits', 'pressureUnits', 'clock', 'timeZone', 'showBoost', 'shiftLight', 'redline', 'shiftBefore', 'coldGuard', 'nightDim', 'backdrops', 'circuitColor', 'circuitMap', 'apexBackdrop', 'tachResponse', 'gearStyle', 'gearSource', 'tachSpeed', 'readingsCheck', 'dialGlow', 'leftStyle', 'leftTop', 'leftBottom', 'gaugeFill', 'rightPanel', 'cameraNotch', 'vetroCamTach', 'm8Left', 'keepStrip', 'holiday', 'demo'],
+            settings: ['units', 'tempUnits', 'pressureUnits', 'clock', 'timeZone', 'showBoost', 'shiftLight', 'redline', 'shiftBefore', 'shiftAt', 'coldGuard', 'nightDim', 'backdrops', 'circuitColor', 'circuitMap', 'apexBackdrop', 'tachResponse', 'gearStyle', 'gearSource', 'tachSpeed', 'readingsCheck', 'dialGlow', 'leftStyle', 'leftTop', 'leftBottom', 'gaugeFill', 'rightPanel', 'cameraNotch', 'vetroCamTach', 'm8Left', 'keepStrip', 'holiday', 'demo'],
             // the drive mode check's candidates this app's app.json listens to (issue #8; shared/hud.js modeDiagLines)
             modeCheck: ['HMI', 'MDrive', 'Engine', 'Sport2'],
         }).start();

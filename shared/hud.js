@@ -404,6 +404,7 @@ const MAX_CONN = 4;              // connections a layout may ask for ("conn"): 3
 const PIXEL_BYTES = 16 * 1024 * 1024;   // cluster-render's pixel memory for every app's images together (CompositorLimits.pixel_bytes)
 const SHEET_AREA_FRAC = 4;       // the first sheet size limit: 1/4 of the target area (see the header)
 const TICK_MS = 50;              // 20 Hz: shift bar and gauges
+const SHIFT_FLASH_MS = 125;      // the M rev blades' shift flash: 4 Hz (125 ms red, 125 ms clear)
 const PRED_LEAD = 1.6;           // "Predictive" tach: it runs on at most this many usual reading gaps past the last reading (the car sends ~10 a second)
 const PRED_AHEAD = 500;          // rpm at most it runs ahead of the last reading (so a sudden turn overshoots little)
 const PRED_FLOOR = 800;          // never below this (or the reading, if lower); falling revs are not run ahead (0.30.2)
@@ -1091,7 +1092,7 @@ class HudApp {
         this.car.onSample((d, t) => this._gSample(d, t), () => { this.gBuf = []; this.gSm = null; this.resetG(); });
         this.resetG();
         this.score = new ShiftScore(this.car, () => ({
-            redline: this.setting('redline'), shiftBefore: this.setting('shiftBefore'), coldGuard: this.setting('coldGuard'),
+            redline: this.setting('redline'), shiftBefore: this.setting('shiftBefore'), shiftAt: this.setting('shiftAt'), coldGuard: this.setting('coldGuard'),
             mode: this.car.data().demo ? null : this.gradeMode || null,
         }), this.log);
     }
@@ -4875,7 +4876,9 @@ class HudApp {
                 x.lastTach = k;
                 x.c.uniform(x.ref, 'u_value', [k / 2000]);
             }
-            const on = sp.now && this.setting('shiftLight') !== false ? 1 : 0;   // "Shift light" off: no red blades
+            // "Shift light" off: no red blades. On, the blades flash red at 4 Hz past the shift point (M8 Cluster 1.2.0: it
+            // flashed solid red before), between red and their own glass, so it reads at a glance without a hard strobe
+            const on = sp.now && this.setting('shiftLight') !== false && Math.floor(Date.now() / SHIFT_FLASH_MS) % 2 === 0 ? 1 : 0;
             const key = String(on);
             if (!force && key === x.last) return;
             x.last = key;
