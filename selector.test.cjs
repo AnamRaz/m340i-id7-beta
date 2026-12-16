@@ -5,26 +5,22 @@
  * Unpacks the .tgz the Store serves, opens the app in the kit's head-unit stub and presses the page's own touch
  * targets. Each session is a process of its own over one data folder, so "restart" is a real one: nothing but
  * settings.json carries over. With an older package, the same choice is also made there first, then updated.
- * Node 8.16.2 is the car's. The renderer and the car's signals are fakes: this says nothing about the glass.
+ * Node 8.16.2 is the car's. There is no renderer here, so the picker is seen on its own: the saved choice has to be
+ * marked while the cluster shows something else. What M8 draws, also after a restart, is driving.test.cjs.
  */
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
 /* ---------- one session (child process): argv = session <stage> <data folder> <steps as JSON> ---------- */
 function session(stage, dataDir, steps) {
-    const E = require('events'), js = path.join(stage, 'source', 'javascript');
+    const js = path.join(stage, 'source', 'javascript');
     const quiet = { info() {}, debug() {}, warn() {}, error: (...a) => console.error(...a) };
     const hu = require('./kit/tools/hu-stub').headUnit(stage, { dataDir, live: true, log: quiet, image: (n, cv) => { if (process.env.PAGE_PNG && cv.png) fs.writeFileSync(process.env.PAGE_PNG, cv.png()); return Promise.resolve(); } });      // PAGE_PNG: a look by eye
     const Page = require(js + '/page'), Render = require(js + '/cluster_render_client').ClusterRender;
-    let page = null, layers = 0;
+    let page = null;
     const start = Page.prototype.start;
     Page.prototype.start = function () { page = this; return start.call(this); };
-    Render.prototype.connect = function () {
-        this.sock = new E(); this.sock.destroy = () => {};
-        this.backend = 'id7'; this.targets = 'map:1088x480'; this.ready = true; this.emit('ready');
-    };
-    Render.prototype.effect = function (o) { layers++; assert.strictEqual(o.target, 'map'); return 1; };
-    Render.prototype.uniform = Render.prototype.drop = Render.prototype.close = function () {};
+    Render.prototype.connect = function () { this.sock = null; };                // cluster-render is not there
     if (hu.settings.get('demo') === 'on') hu.settings.values.demo = 'off';      // the stub's first run, not the car's
     hu.start();
     const draw = () => {
@@ -45,7 +41,7 @@ function session(stage, dataDir, steps) {
         const note = texts.find((t) => big && t.x === big.x && t.y === big.y + 26);
         let file = {};
         try { file = JSON.parse(fs.readFileSync(path.join(dataDir, 'settings.json'), 'utf8')); } catch (e) { /* nothing saved yet */ }
-        return { title: page.ctx.spec.title, picked: big && big.s, note: note && note.s, noteEnd: note && note.x + note.w, saved: file.hudLayout, tab: page.tabValue('look'), layers, texts: texts.map((t) => t.s) };
+        return { title: page.ctx.spec.title, picked: big && big.s, note: note && note.s, noteEnd: note && note.x + note.w, saved: file.hudLayout, tab: page.tabValue('look'), texts: texts.map((t) => t.s) };
     };
     const feed = (gear, speed, rpm) => {
         hu.feed('de.bmw.infrastructure.VehicleInformation', 'DataPowerTrain2', { statusGearSelectionDrive: gear });
@@ -64,9 +60,7 @@ function session(stage, dataDir, steps) {
             } else if (s[0] === 'feed') feed(s[1], s[2], s[3]);
             else if (s[0] === 'set') hu.settings.set(s[1], s[2]);
             else if (s[0] === 'mode') hu.feed('de.bmw.infotainment.drivingexcitement.FES', 'statusFESVehicleDynamicSwitchHMI', { actualValueModeDrivingExperience: s[1] });
-            else if (s[0] === 'refuse') Render.prototype.connect = function () { this.sock = null; };       // cluster-render is not there
             else if (s[0] === 'reopen') { hu.ui.home(); hu.ui.open('MAIN'); }
-            else if (s[0] === 'drive') for (let t = 0; t < s[4]; t += 100) { feed(s[1], s[2], s[3]); await wait(100); }     // signals for that many ms
             out.push(seen());
         }
         if (process.env.PAGE_PNG) await wait(700);
@@ -103,12 +97,12 @@ function run(stage, data, steps) {
     return JSON.parse(m[1]);
 }
 
-const PARK = 3, DRIVE = 6, RUNNING = 3200;
+const DRIVE = 6, RUNNING = 3200;
 function cases(pkg, older) {
     const M8 = 'M8', STOCK = "BMW's own";
     const look = (s, name, why) => { assert.strictEqual(s.picked, name, why + ': the page marks "' + s.picked + '", saved is "' + s.saved + '"'); assert.strictEqual(s.tab, name, why + ' (tab)'); };
     return [
-        ['clean install starts on Stock', () => { const s = run(pkg, dataFolder(), [['look']])[0]; look(s, STOCK, 'first start'); assert.strictEqual(s.layers, 0); }],
+        ['clean install starts on Stock', () => { const s = run(pkg, dataFolder(), [['look']])[0]; look(s, STOCK, 'first start'); assert.strictEqual(s.title, 'Raz\u2019s Clusters'); }],
         ['Stock -> M8 -> reopen -> restart -> M8 -> Stock -> restart', () => {
             const d = dataFolder();
             let s = run(pkg, d, [['tap', 'look:m8'], ['reopen']]);
@@ -137,25 +131,19 @@ function cases(pkg, older) {
         ["0.37.1's saved M8 is kept", () => {
             const d = dataFolder();
             fs.writeFileSync(path.join(d, 'settings.json'), JSON.stringify({ hudLayout: 'm340i_m8', units: 'metric' }));
-            const s = run(pkg, d, [['look']])[0]; look(s, M8, "0.37.1's name for M8"); assert.strictEqual(s.saved, 'm8'); assert.strictEqual(s.layers, 0);
-        }],
-        ['the parked safeguards are as before', () => {
-            const d = dataFolder();
-            let s = run(pkg, d, [['tap', 'look:m8'], ['feed', DRIVE, 64 * 30, RUNNING], ['tap', 'look:m8']]); assert.strictEqual(s[2].layers, 0, 'moving: no layer'); look(s[2], M8, 'moving');
-            s = run(pkg, d, [['feed', PARK, 0, RUNNING], ['tap', 'look:m8']]);
-            assert.strictEqual(s[0].layers, 0, 'a saved M8 draws nothing by itself'); assert.strictEqual(s[1].layers, 1, 'a tap in Park draws the tach');
+            const s = run(pkg, d, [['look']])[0]; look(s, M8, "0.37.1's name for M8"); assert.strictEqual(s.saved, 'm8');
         }],
         ['what is not showing says so', () => {
-            const s = run(pkg, dataFolder(), [['tap', 'look:m8'], ['tap', 'look:gt3'], ['feed', PARK, 0, RUNNING], ['tap', 'look:m8'], ['refuse'], ['tap', 'look:m8']]);
-            assert(/Saved.*stock cluster.*Park/i.test(s[0].note), 'M8 without Park: ' + s[0].note);
+            const s = run(pkg, dataFolder(), [['tap', 'look:m8'], ['tap', 'look:gt3'], ['feed', DRIVE, 64 * 90, RUNNING], ['tap', 'look:m8']]);
+            assert(/Saved.*stock display showing.*cluster-render/i.test(s[0].note), 'M8 without the renderer: ' + s[0].note);
             look(s[1], 'GT3', 'a theme without a drawing'); assert(/not available/i.test(s[1].note), 'GT3: ' + s[1].note);
-            assert(/tach sent/i.test(s[3].note), 'M8 in Park: ' + s[3].note);
-            assert(/did not take/i.test(s[5].note), 'cluster-render gone: ' + s[5].note); look(s[5], M8, 'cluster-render gone');
+            look(s[3], M8, 'picked on the move'); assert(!/Showing now/.test(s[3].note), s[3].note);
             s.forEach((x) => assert(x.noteEnd <= 1584, 'the note runs off the page: ' + x.note + ' ' + x.noteEnd));
         }],
     ];
 }
-if (process.argv[2] === 'session') session(process.argv[3], process.argv[4], JSON.parse(process.argv[5]));
+if (require.main !== module) module.exports = { unpack };
+else if (process.argv[2] === 'session') session(process.argv[3], process.argv[4], JSON.parse(process.argv[5]));
 else {
     const pkg = unpack(path.resolve(process.argv[2])), older = process.argv[3] && unpack(path.resolve(process.argv[3]));
     let failed = 0;

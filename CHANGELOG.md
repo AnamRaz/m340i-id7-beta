@@ -4,7 +4,8 @@ Newest first. Dates are when the build was pushed.
 
 ## Dec 16 2026
 
-- **Raz’s Clusters 0.37.7** (rawnaz_m340i_m8, the parked M8 build): the theme you pick on the Themes tab stays picked, also after reopening the app and after a restart. 0.37.5 and 0.37.6 saved it but always marked BMW's own. The page now also says what the cluster shows and what M8's tach waits for, and which themes this build doesn't have. Still for a parked car only: what the cluster draws, and when, is as in 0.37.6. Not yet tested on a car.
+- **Raz’s Clusters 0.38.0** (rawnaz_m340i_m8): M8 works while driving. It is bimmer-lab's M theme (bimmer-lab/apps bfecc14, Cluster Themes 0.19.11) drawn in the middle of the cluster, between BMW's own gauges: the two rev blades, the gear, the speed and the drive mode. BMW's speedometer, rev counter and warning lights are not covered. While M8 shows it takes the place of BMW's map in the middle; a warning, an open door or the assisted driving view takes it back. M8 goes off by itself when speed or revs stop coming for 2 seconds, and every layer also carries its own 2 second limit that the renderer keeps, so a hung app leaves no old gauge on screen. Settings has a **Freeze check**, in Park only, that shows this. The picker is 0.37.7's: your saved theme is marked, and a line beside it says what the cluster really shows. The other themes are listed but not available in this build. Not yet tested on a car.
+- **Raz’s Clusters 0.37.7** (rawnaz_m340i_m8, the parked M8 build): the theme you pick on the Themes tab stays picked, also after reopening the app and after a restart. 0.37.5 and 0.37.6 saved it but always marked BMW's own. The page now also says what the cluster shows and what M8's tach waits for, and which themes this build doesn't have. Still for a parked car only: what the cluster draws, and when, is as in 0.37.6. Never published: 0.38.0 replaces it.
 
 ## Nov 28 2026
 
