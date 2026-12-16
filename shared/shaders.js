@@ -616,7 +616,23 @@ vec4 gauge(vec2 p, vec4 g, float zones, vec4 c) {
         float a = cov(-inside * k);
         c = over(vec4(glass.rgb, glass.a * a), c);
         c = over(vec4(0.85, 0.87, 0.92, 0.45 * cov(abs(inside * k) - 0.6) * (1.0 - lit)), c);   // the unlit glass's outline
+        // the M8's coloured ends (M8 Cluster, Dec 16 2026, after a photo of the car's own cluster): fuel red at the reserve
+        // foot; oil blue while cold at the foot and red at the hot top
+        // (measured along the glass from its two end cuts, so the bottom's flat run doesn't turn it all red)
+        float fromBot = dot(qb, vec2(-sin(ae), cos(ae)));
+        float foot = clamp(((zones > 0.5 ? 20.0 : 14.0) - fromBot) * k + 0.5, 0.0, 1.0) * step(40.0, q.y);
+        float head = clamp((12.0 - (q.y + 10.0)) * k + 0.5, 0.0, 1.0);
+        vec3 cold = vec3(0.2, 0.45, 1.0);
+        c = over(vec4(zones > 0.5 ? cold : u_red, 0.9 * a * foot), c);
+        if (zones > 0.5) c = over(vec4(u_red, 0.9 * a * head), c);
         c = over(vec4(u_red, a * cov(abs(q.y - yv) * k - 1.2)), c);                              // the level, inside the glass only
+    }
+    // the bezel's scale marks at empty, quarters and full (the M8's short white notches)
+    if (bez > -1.5) {
+        float y0 = zones > 0.5 ? 97.0 : 100.0, y1 = zones > 0.5 ? 7.0 : 2.0;
+        float t = 999.0;
+        for (int i = 0; i < 5; i++) t = min(t, abs(q.y - mix(y0, y1, float(i) * 0.25)));
+        c = over(vec4(0.97, 0.98, 1.0, cov(t * k - 1.0) * cov(-bez * k)), c);
     }
     return c;
 }

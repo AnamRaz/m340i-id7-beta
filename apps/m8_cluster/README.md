@@ -1,13 +1,14 @@
 # M8 Cluster
 
-Redraws the G20 M340i's instrument cluster in an M8-style layout: two glass rev blades (0 to 7,000 rpm),
-the gear in the middle with the speed under it, boost, coolant, oil and intake on the left, the drive mode
-rows on the right, fuel and oil temperature arcs, and the clock, range and outside temperature along the bottom.
+Redraws the G20 M340i's instrument cluster in an M8-style layout: two glass rev blades (0 to 7,000 rpm), the gear
+in the middle with the speed under it, tire pressures and temperatures on the left (or boost, coolant, oil and
+intake), the drive mode rows on the right, fuel and oil temperature dials marked like the M8's own, and BMW's own
+bottom bar left showing.
 
 It is a modified copy of bimmer-lab's Cluster Themes 0.37.9 (MIT, see NOTICE). It only reads signals; it never
 writes to the car's modules. It draws through cluster-render, and BMW's warnings take the cluster back while they show.
 
-<p align="center"><img src="../../docs/images/m8-2-sport-3rd-4200.png" width="900" alt="M8 Cluster, Sport, 3rd gear, 4,200 rpm"></p>
+<p align="center"><img src="../../docs/images/m8-8-33mph.png" width="900" alt="M8 Cluster, 4th gear, 33 mph"></p>
 
 ## Needs
 
@@ -46,5 +47,5 @@ Read the last line of the Settings tab on the M8 Cluster page. It says why nothi
 
 ## Defaults for this car
 
-Redline 7,000 rpm with the shift point 300 rpm before it, 59 litre tank, US units, US Eastern time, badge "M340i".
+Redline 7,000 rpm with the shift point 300 rpm before it, 59 litre tank, US units, US Eastern time, badge "M340i" (no "BMW" in front).
 All of them are on the Settings tab.

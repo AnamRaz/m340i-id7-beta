@@ -1,8 +1,8 @@
 {
   "id": "m8_cluster",
   "title": "M8 Cluster",
-  "description": "Redraws the instrument cluster in an M8-style layout for the M340i: two glass rev blades round the gear and speed (0 to 7000 rpm), four readouts on the left, the drive setup and oil dial on the right, fuel dial; or Off for BMW's own cluster",
-  "version": "1.0.1",
+  "description": "Redraws the instrument cluster in an M8-style layout for the M340i: two glass rev blades round the gear and speed (0 to 7000 rpm), tire pressures on the left as on the M8 (or four readouts), the drive setup and oil dial on the right, fuel dial, BMW's own bottom bar; or Off for BMW's own cluster",
+  "version": "1.1.0",
   "autostart": true,
   "vendor": "custom",
   "loggingId": "OAM8",
@@ -196,10 +196,28 @@
       ]
     },
     {
+      "key": "m8Left",
+      "label": "Left side",
+      "type": "choice",
+      "default": "tyres",
+      "reset": 1,
+      "options": [
+        [
+          "tyres",
+          "Tire pressures, as on the M8"
+        ],
+        [
+          "readouts",
+          "Four readouts (boost, coolant, oil, intake)"
+        ]
+      ]
+    },
+    {
       "key": "keepStrip",
       "label": "Leave BMW's bottom strip clear",
       "type": "bool",
-      "default": false
+      "default": true,
+      "reset": 1
     },
     {
       "key": "mapInTheme",
@@ -1533,7 +1551,8 @@
       "key": "badgeBMW",
       "label": "BMW lettering on the badge",
       "type": "bool",
-      "default": true
+      "default": false,
+      "reset": 1
     },
     {
       "key": "demo",
