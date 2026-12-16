@@ -1,13 +1,14 @@
 # M8 Cluster
 
-Redraws the G20 M340i's instrument cluster in an M8-style layout: two glass rev blades (0 to 7,000 rpm),
-the gear in the middle with the speed under it, boost, coolant, oil and intake on the left, the drive mode
-rows on the right, fuel and oil temperature arcs, and the clock, range and outside temperature along the bottom.
+Redraws the G20 M340i's instrument cluster in an M8-style layout: two glass rev blades (0 to 7,000 rpm), the gear
+in the middle with the speed under it, tire pressures and temperatures on the left (or boost, coolant, oil and
+intake), now playing or the drive mode rows on the right, fuel and oil temperature dials marked like the M8's own, and BMW's own
+bottom bar left showing.
 
 It is a modified copy of bimmer-lab's Cluster Themes 0.37.9 (MIT, see NOTICE). It only reads signals; it never
 writes to the car's modules. It draws through cluster-render, and BMW's warnings take the cluster back while they show.
 
-<p align="center"><img src="../../docs/images/m8-2-sport-3rd-4200.png" width="900" alt="M8 Cluster, Sport, 3rd gear, 4,200 rpm"></p>
+<p align="center"><img src="../../docs/images/m8-9-music.png" width="900" alt="M8 Cluster, 4th gear, 33 mph, with now playing"></p>
 
 ## Needs
 
@@ -44,7 +45,15 @@ Read the last line of the Settings tab on the M8 Cluster page. It says why nothi
 - Remove: uninstall M8 Cluster in the Store. BMW's cluster comes back at the next start.
 - Back to the old theme: reinstall Cluster Themes from its own source.
 
+## Music and the BC button
+
+- **Now playing:** while the car plays something, the right side shows the song, the artist and the time played and
+  left, in place of the drive setup rows. It shows what the head unit itself sends (the same text as the center
+  screen's media bar). No album art: no signal an app can read carries the cover picture.
+- **BC button** (the end of the left stalk): while music shows, each press flips the right side between now playing
+  and the drive setup. BMW's own trip computer still steps to its next page underneath; an app can't stop that.
+
 ## Defaults for this car
 
-Redline 7,000 rpm with the shift point 300 rpm before it, 59 litre tank, US units, US Eastern time, badge "M340i".
+Redline 7,000 rpm with the shift point 300 rpm before it, 59 litre tank, US units, US Eastern time, badge "M340i" (no "BMW" in front).
 All of them are on the Settings tab.

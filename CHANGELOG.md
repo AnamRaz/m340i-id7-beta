@@ -8,3 +8,23 @@
 
 - "Shift light" off now also stops the red rev blades at the shift point.
 - Install notes: the checks to make in the car, and what the status line means when the cluster stays on BMW's own.
+
+## M8 Cluster 1.1.0 (Dec 16, 2026)
+
+- Badge at the top like the car's own trunk badge: small M stripes against a thin, upright, silver "M340i", without "BMW".
+- No drive mode text under the speed.
+- Speed digits in the same heavy squared face as the gear, as on the M8, with the 3 opened on the left so it no
+  longer reads like a 9. BMW's own cluster typeface isn't free to share, so this is the closest free one.
+- Fuel and oil dials traced off the M8's own: one smooth curve that bulges out on the side and runs out flat at the
+  bottom, a thin double chrome line with small white marks pointing in and an arrowhead at the top, a fat glass set
+  in from the line that is lit from the empty end and fades inward, a flat red bar at the level that runs on past the
+  glass, the half mark high on the side, squared numbers beside it, fuel red at reserve, oil blue on the line when
+  cold and red at the top when hot.
+- BMW's own bottom bar (range, clock, outside temperature) shows by default, as on the M8. The theme's own bottom row
+  is still on the Settings tab ("Leave BMW's bottom strip clear" off).
+- Left side: tire pressure and temperature at each corner round a small car, as on the M8. The four readouts (boost,
+  coolant, oil, intake) are still there: Settings tab, "Left side".
+- Now playing on the right while music plays: song, artist, time played and left. The BC button on the left stalk
+  flips it with the drive setup. No album art: no signal an app can read carries it.
+- These new defaults reach a car that already has M8 Cluster too, once, on this update.
+- Rev blades, shift light and timing unchanged.

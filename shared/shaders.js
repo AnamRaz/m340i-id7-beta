@@ -571,55 +571,93 @@ vec4 segbar(vec2 p, vec4 b, vec2 s, vec4 c) {
     return over(vec4(col, (on ? 1.0 : 0.8) * a), c);
 }
 
-// a side dial as the M8 draws it, traced off the photo: not a round gauge but a tall thin bracket cut from big
-// circles. The glass lies inside a circle of radius 120 round the anchor g.xy and outside one of radius 180 round
-// (57, -68), so it is ~6 px wide at the top and widens to ~12 at the bottom end; a hatched chrome bezel (an arc between
-// radii 113 and 124 round (-13, 11)) runs down its outer side. The level reads by height: the glass is lit from the
-// bottom up to the level, a faint glass with a thin outline above it, and a crisp red line across the glass marks the
-// level (Nov 14 2026 clean-up after car close-ups: the glowing streaks stuck out past the glass, the unlit glass was a
-// sliver, the glass and the bezel ended on different cuts). Both end on the same lines: y -10 at the top, a ray from
-// the bezel's centre at the bottom (fuel 75 degrees, through the glass's old end at x 14; oil 100, shorter), corners
-// rounded 2 px. Units are the photo's px with g.z = 120 there. Drawn in the left frame; the right dial comes through
-// the mirror.
-float rIn(float a, float b, float r) {          // two "inside" distances (positive inside) intersected, corner rounded r
-    return -(min(-r, max(-a, -b)) + length(max(vec2(r - a, r - b), 0.0)));
-}
+// a side dial as the M8 draws it, traced off the car's own photos. Units are the photo's px with g.z = 120 there.
+// Drawn in the left frame; the right dial comes through the mirror.
 vec4 gauge(vec2 p, vec4 g, float zones, vec4 c) {
+    // M8 Cluster (Dec 16 2026, second pass over the car's own close-ups): the line is one smooth curve, not a slant and
+    // a corner: it bulges out at about a third of the way down, rounds through the bottom and runs out flat (a
+    // superellipse round (5, 12), half-widths 104 x 118, power 1.8, traced off the photo). A thin double chrome line with
+    // small white marks pointing in; a dark gap inside it; then a fat glass, thin at both ends and widest low on the
+    // side, lit from the empty end to the level, bright by the line and fading inward, unlit glass all but invisible.
+    // The level is a red bar across the glass that runs on past it and fades. The zones are on the line itself: fuel
+    // red at reserve, oil blue while cold and red when hot. The level reads by the angle round the centre: 0 at the
+    // bottom, half at the side's bulge (on the car 1/2 and 210 F sit high), full near the top.
     float k = g.z / 120.0;
     vec2 q = (p - g.xy) / k;
-    if (q.x < -140.0 || q.x > 70.0 || q.y < -22.0 || q.y > 140.0) return c;
+    if (q.x < -114.0 || q.x > 34.0 || q.y < -44.0 || q.y > 140.0) return c;
     float v = clamp(g.w, 0.0, 1.0);
-    // the shared end cuts: the top at y -10, the bottom along a ray from the bezel's centre
-    vec2 qb = q - vec2(-13.0, 11.0);
-    float ae = radians(zones > 0.5 ? 100.0 : 75.0);
-    float ends = min(q.y + 10.0, dot(qb, vec2(-sin(ae), cos(ae))));            // positive on the dial's side of both cuts
-    // the bezel: double-edged and hatched
-    float rb = length(qb);
-    float bez = rIn(min(rb - 112.5, 124.0 - rb), ends, 2.0);
-    if (bez > -1.5) {
-        float ab = atan(qb.y, qb.x);
-        float hatch = step(0.5, fract(ab * 30.0));
-        float edge = cov(abs(bez) * k - 0.8);
-        c = over(vec4(0.8, 0.82, 0.88, min(1.0, cov(-bez * k) * (0.4 + 0.35 * hatch) + 0.7 * edge)), c);
+    vec2 C = vec2(5.0, 12.0), Rr = vec2(104.0, 118.0);
+    const float N = 1.8;
+    vec2 d = q - C;
+    vec2 a = max(abs(d) / Rr, vec2(0.001));
+    float G = max(pow(a.x, N) + pow(a.y, N), 0.01);
+    float H = pow(G, 1.0 / N);                                   // 1 on the line, scales with the distance from C
+    vec2 grad = vec2(pow(a.x, N - 1.0), pow(a.y, N - 1.0)) / Rr * pow(G, 1.0 / N - 1.0);
+    float dd = (1.0 - H) / max(length(grad), 0.0001);            // px (photo units) inside the line
+    float al = atan(-d.x / Rr.x, d.y / Rr.y);                    // 0 at the bottom, pi/2 at the side, ~2 at the top
+    float rr = length(d) / max(H, 0.2);                          // px per radian along the line
+    const float aE = -0.09, aTl = 2.0, aTg = 1.93;               // the bottom end, the line's top, the glass's top
+    float a0 = 0.03, aM = 1.32, a1 = 1.88;                       // empty, half, full
+    float av = v < 0.5 ? mix(a0, aM, v * 2.0) : mix(aM, a1, v * 2.0 - 1.0);
+    float aLo = mix(a0, aM, 0.2), aHi = mix(aM, a1, 0.8);        // reserve / cold up to here; hot from here
+    // the level's cut: level across on the side (as on the car, where 1/2 and full are flat bars), upright on the
+    // bottom run, turning between them through the corner; sd is px past the level toward full
+    vec2 ev = vec2(-sin(av), cos(av));
+    vec2 Pv = C + Rr * ev / pow(pow(abs(ev.x), N) + pow(abs(ev.y), N), 1.0 / N);
+    vec2 up = normalize(mix(vec2(-1.0, 0.0), vec2(0.0, -1.0), smoothstep(0.45, 1.0, av)));
+    float sd = dot(q - Pv, up);
+
+    // the chrome line, double: a bright outer line and a fainter one just inside it
+    float along = cov((al - aTl) * rr * k) * cov((aE - al) * rr * k);
+    float lo = al < aLo ? 1.0 : 0.0, hi = (zones > 0.5 && al > aHi) ? 1.0 : 0.0;
+    vec3 zc = zones > 0.5 ? vec3(0.2, 0.45, 1.0) : u_red;
+    vec3 lineC = mix(vec3(0.8, 0.82, 0.87), lo > 0.5 ? zc : u_red, max(lo, hi));
+    float lw = max(lo, hi) > 0.5 ? 1.5 : 0.8;
+    c = over(vec4(lineC, 0.9 * along * cov((abs(dd) - lw) * k)), c);
+    c = over(vec4(lineC, 0.45 * along * cov((abs(dd - 3.6) - 0.5) * k)), c);
+    // the line's top end: a small arrowhead pointing on up the curve, as on the car
+    vec2 P0 = vec2(-87.08, -35.82), td = vec2(0.4041, -0.9147), tn = vec2(-td.y, td.x);   // the curve's top end, its way on
+    float ta = dot(q - P0, td), tc = abs(dot(q - P0, tn));
+    float tri = max(max(-ta - 3.0, ta - 6.0), tc - 4.0 * (6.0 - ta) / 9.0);
+    c = over(vec4(0.86, 0.88, 0.92, 0.95 * cov(tri * k)), c);
+    // the marks: small white wedges pointing in from the line at empty, the quarters and full
+    float t = 999.0;
+    for (int i = 0; i < 5; i++) {
+        float x = float(i) * 0.25;
+        t = min(t, abs(al - (x < 0.5 ? mix(a0, aM, x * 2.0) : mix(aM, a1, x * 2.0 - 1.0))) * rr);
     }
+    float hw = 3.4 * (1.0 - dd / 8.0);
+    c = over(vec4(0.97, 0.98, 1.0, cov((t - hw) * k) * cov(-dd * k - 0.5)), c);
+
     // the glass
-    float dOut = 120.0 - length(q);
-    float dIn = length(q - vec2(57.0, -68.0)) - 180.0;
-    float inside = rIn(min(dOut, dIn), ends, 2.0);
-    if (inside > -1.5) {
-        float f = clamp(dOut / max(dOut + max(dIn, 0.0), 1.0), 0.0, 1.0);        // 0 at the outer edge, 1 at the inner
-        float yv = zones > 0.5 ? mix(97.0, 7.0, v) : mix(100.0, 2.0, v);
-        float lit = clamp((q.y - yv) * k + 0.5, 0.0, 1.0);                        // below the level line
-        vec4 dark = vec4(0.55, 0.57, 0.63, 0.16);
-        vec4 bright = vec4(mix(vec3(0.96, 0.97, 0.99), vec3(0.55, 0.57, 0.63), f), mix(1.0, 0.55, f));
-        vec4 glass = mix(dark, bright, lit);
-        float a = cov(-inside * k);
-        c = over(vec4(glass.rgb, glass.a * a), c);
-        c = over(vec4(0.85, 0.87, 0.92, 0.45 * cov(abs(inside * k) - 0.6) * (1.0 - lit)), c);   // the unlit glass's outline
-        c = over(vec4(u_red, a * cov(abs(q.y - yv) * k - 1.2)), c);                              // the level, inside the glass only
+    float gap = 10.0;
+    float th = 20.0 + 18.0 * exp(-(al - 1.0) * (al - 1.0) / 0.36);   // thick low on the side, thin at the ends
+    float f = (dd - gap) / th;                                    // 0 at its outer edge, 1 at its inner
+    float ends = cov((al - aTg) * rr * k) * cov((aE + 0.01 - al) * rr * k);
+    if (f > -0.2 && f < 1.1 && ends > 0.0) {
+        float lit = clamp(0.5 - sd * k, 0.0, 1.0);
+        float edge = cov((gap - dd) * k);                         // crisp outer edge
+        vec3 col = mix(vec3(0.97, 0.98, 1.0), vec3(0.5, 0.52, 0.57), smoothstep(0.0, 0.7, f));
+        float ga = mix(1.0, 0.0, smoothstep(0.3, 1.0, f)) * edge * ends;
+        c = over(vec4(col, ga * mix(0.05, 1.0, lit)), c);
+        // the zones' glow in the lit glass: fuel's reserve end, oil's hot end
+        float foot = clamp((aLo - al) * rr / 26.0, 0.0, 1.0);
+        float head = zones > 0.5 ? clamp((al - aHi) * rr / 26.0, 0.0, 1.0) : 0.0;
+        if (zones < 0.5) c = over(vec4(u_red, 0.7 * ga * lit * foot), c);       // oil's blue stays on the line, as on the car
+        c = over(vec4(u_red, 0.85 * ga * lit * head), c);
     }
+    // the level: a red bar from the gap across the glass, running on past it and fading, a soft glow on the empty side
+    // (only a short way past it near the ends, where it would stand up into the numbers)
+    float thv = 20.0 + 18.0 * exp(-(av - 1.0) * (av - 1.0) / 0.36);
+    float ext = gap + thv + 20.0 * smoothstep(0.15, 0.6, av) * (1.0 - smoothstep(1.7, 1.95, av));
+    float acr = length(q - Pv - up * sd);                                   // how far along the bar from the line
+    float run = cov((3.0 - acr) * k) * clamp((ext - acr) / 24.0, 0.0, 1.0) * step(0.0, dd + 1.0);
+    float bw = mix(5.0, 2.4, clamp((acr - gap) / (ext - gap), 0.0, 1.0));     // thick by the line, thinner as it runs on
+    c = over(vec4(u_red, 0.35 * run * clamp(1.0 - (sd - bw) / 9.0, 0.0, 1.0) * step(0.0, sd)), c);
+    c = over(vec4(u_red, run * cov((abs(sd) - bw) * k)), c);
     return c;
 }
+
 
 void main() {
     vec2 p = v_uv * u_size;
@@ -641,8 +679,9 @@ void main() {
     c = tyreBlock(p, c);
 
     // the side dials, traced off the M8 photo: the glass crescent, the fuel one as laid out, the oil one its mirror
-    c = gauge(p, u_gaugeL, 0.0, c);
-    c = gauge(pm, vec4(u_size.x - u_gaugeR.x, u_gaugeR.yzw), 1.0, c);
+    // (one call, the half of the screen choosing which, so the compiler inlines the dial once)
+    bool rightHalf = p.x > u_size.x * 0.5;
+    c = gauge(rightHalf ? pm : p, rightHalf ? vec4(u_size.x - u_gaugeR.x, u_gaugeR.yzw) : u_gaugeL, rightHalf ? 1.0 : 0.0, c);
 
     c = segbar(p, u_seg0, vec2(u_segLit.x, u_segMax.x), c);
     c = segbar(p, u_seg1, vec2(u_segLit.y, u_segMax.y), c);
