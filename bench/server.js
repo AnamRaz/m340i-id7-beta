@@ -61,7 +61,7 @@ function pixelBytes() { let n = 0; layers.forEach((l) => { if (l.image) n += l.i
 function layerCount() { let n = 0; layers.forEach((l) => { if (l.kind !== 'asset') n++; }); return n; }
 const TOTAL_ASSETS = 32, ASSETS_PER_CLIENT = 16;   // CompositorLimits assets / assets_per_client
 const mib = (b) => (b / 1048576).toFixed(1) + ' MiB';
-const SOCK = path.join(os.tmpdir(), 'hud-bench-' + process.pid + '.sock');
+const SOCK = process.platform === 'win32' ? '\\\\.\\pipe\\hud-bench-' + process.pid : path.join(os.tmpdir(), 'hud-bench-' + process.pid + '.sock');
 const ROOT = path.join(__dirname, '..');
 const APP_ID = process.argv[2] || process.env.BENCH_APP || 'idrive_hud_widgets';
 const APP_DIR = path.join(ROOT, 'apps', APP_ID);
@@ -147,7 +147,7 @@ function sceneMeta() {
         key: l.key, conn: l.conn, ref: l.ref, app: l.app, kind: l.kind, target: l.target,
         class: l.class, z: l.z, x: l.x, y: l.y, w: l.w, h: l.h, visible: l.visible, opacity: l.opacity,
         sx: l.sx, sy: l.sy, px: l.px, py: l.py, rotate: l.rotate,
-        exclusive: l.exclusive, iw: l.iw, ih: l.ih, fs: l.fs, time: l.time, uniforms: l.uniforms, binds: l.binds, format: l.format,
+        exclusive: l.exclusive, iw: l.iw, ih: l.ih, fs: l.fs, time: l.time, born: l.born, uniforms: l.uniforms, binds: l.binds, format: l.format,
         state: l.state, reason: l.reason, warnings: l.kind === 'asset' ? [] : layerWarnings(l),
     }));
 }
@@ -249,7 +249,7 @@ const renderServer = net.createServer((sock) => {
             st.app = m.app || '?';
             if (m.proto !== 1) bad('hello proto ' + m.proto + ', service speaks 1');
             log('info', 'renderer: hello from ' + st.app + ' (proto ' + m.proto + ')');
-            writeEv(sock, Object.assign({ ev: 'hello', backend: 'bench', targets: Object.keys(TARGETS).join(',') }, HOST_LAYERS ? { host_layers: 1 } : {}));
+            writeEv(sock, Object.assign({ ev: 'hello', backend: 'id7', targets: Object.keys(TARGETS).map((t) => t + ':' + TARGETS[t].join('x')).join(',') }, HOST_LAYERS ? { host_layers: 1 } : {}));
             return;
         }
         if (!st.hello) return bad(m.op + ' before hello');
@@ -293,7 +293,7 @@ const renderServer = net.createServer((sock) => {
                     nl.image = Buffer.alloc(m.iw * m.ih * 4);
                 } else if (m.kind === 'effect') {
                     if (!m.fs) return refuse('layer', m.ref, 'effect without fs');
-                    nl.fs = m.fs; nl.time = !!m.time; nl.binds = {};
+                    nl.fs = m.fs; nl.time = !!m.time || m.time_fps > 0; nl.born = m.time_fps > 0 ? Date.now() : 0; nl.binds = {};
                     try {
                         const b = shaderBudget.layer(m.fs, nl.w, nl.h, m.target);
                         if (b.level !== 'ok') log('warn', 'layer ' + m.ref + ' (effect ' + nl.w + 'x' + nl.h + ') shader budget: ' + b.text);
@@ -454,7 +454,7 @@ function build() {
         fs.writeFileSync(path.join(sdk, 'package.json'), JSON.stringify({ name: 'oap-sdk', version: '0.0.0-bench-stub', main: 'index.js' }) + '\n');
     }
     try {
-        const out = execFileSync('python3', [path.join(ROOT, 'kit', 'tools', 'build.py'), APP_ID], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+        const out = execFileSync(process.platform === 'win32' ? 'python' : 'python3', [path.join(ROOT, 'kit', 'tools', 'build.py'), APP_ID], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
         String(out).split('\n').filter(Boolean).forEach((ln) => log('info', 'build: ' + ln.trim()));
         return true;
     } catch (e) {
