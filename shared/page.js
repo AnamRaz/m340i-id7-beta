@@ -66,10 +66,13 @@ class Page {
         this.cat = sensors.CATS[0];      // Readouts: the sensor group shown
         this.series = null;              // Badge: the series shown (null: the picked model's)
         this.confirm = null;             // { title, lines, yes, run } while a question is open over the page
+        this.tachAt = 0;                 // the parked build: when a tap on M8 last asked for its tach
     }
 
     start() {
         const ctx = this.ctx;
+        // 0.37.0 and 0.37.1 saved M8 under another name: an install updated from them keeps its choice
+        if (this.parkedBuild()) LOOK_KEYS.forEach((k) => { if (ctx.settings.get(k) === 'm340i_m8') ctx.settings.set(k, 'm8'); });
         this.loop = ctx.loop('MAIN', 10, () => this.render());
         ctx.settings.onChange(() => this.kick());
         ctx.onLayout(() => this.kick());
@@ -108,8 +111,29 @@ class Page {
         if (s.type === 'number') return k === 'shiftBefore' ? (v ? fmtInt(v) + ' rpm before' : 'At the redline') : fmtInt(v) + ' rpm';
         return this.optLabel(k, v);
     }
-    /** the layout showing now, else the one meant to (before cluster-render answers) */
-    shownName() { return this.hud.activeName || this.hud._layoutName() || 'off'; }
+    /**
+     * The layout showing now, else the one meant to (before cluster-render answers). The parked build never draws a
+     * whole theme (hud._layoutName is always 'off' there), so its page marks the saved choice and savedNote() says
+     * what the cluster shows; going by the engine, every pick looked as if it had gone back to Stock.
+     */
+    shownName() { return this.parkedBuild() ? this.hud._chosenName() : this.hud.activeName || this.hud._layoutName() || 'off'; }
+    /** the parked M8 release: M8's tach on the map view, in Park, after a tap; no other theme draws */
+    parkedBuild() { return this.ctx.spec.id === 'rawnaz_m340i_m8'; }
+    /** The parked build: what the cluster shows for the saved theme, and what M8's tach waits for. Reads only. */
+    savedNote() {
+        const hud = this.hud, v = hud._chosenName();
+        if (v === 'off') return null;
+        if (v !== 'm8') return 'Saved, but not available in this build · stock cluster stays';
+        if (hud.parkedGauge) return hud.parkedGauge.ref !== null ? 'Saved · tach sent to the map view' : 'Saved · asking for the map view';
+        return 'Saved · stock cluster showing · '
+            + (this.tachNeeds() || (Date.now() - this.tachAt < 15000 ? 'the cluster did not take the tach, tap M8 again' : 'tap M8 to show the tach'));
+    }
+    /** what the tach still waits for in the car's own readings, else null (hud.tryParkedGauge decides; this only tells) */
+    tachNeeds() {
+        const car = this.hud.demo && this.hud.demo.real, now = Date.now();
+        if (!car || !car.parkedAtRest(now)) return 'the tach needs Park, standing still';
+        return now - car.sampleAt.rpm <= 1000 ? null : 'the tach needs the engine running';
+    }
     /** the layouts a theme card can show (not the calibration ones) */
     looks() { return ((this.item('inSport') || {}).options || []).map((o) => o[0]); }
     /**
@@ -121,7 +145,10 @@ class Page {
         if (this.ctx.spec.id === 'rawnaz_m340i_m8') {
             this.hud.stopParkedGauge();
             this.set(key, v);
-            if (v === 'm8' && key === this.lookKey()) this.hud.tryParkedGauge();
+            if (v === 'm8' && key === this.lookKey()) {
+                this.hud.tryParkedGauge();
+                this.tachAt = this.tachNeeds() ? 0 : Date.now();
+            }
             return;
         }
         const scr = this.hud.screen;
@@ -143,6 +170,7 @@ class Page {
     }
     /** what the Look tab says while the other app has the screen, else null */
     yieldNote() {
+        if (this.parkedBuild()) return this.savedNote();
         const scr = this.hud.screen;
         return scr && scr.yielded ? 'Off · ' + scr.otherName + ' has the screen · pick one to take it back' : null;
     }
@@ -246,7 +274,7 @@ class Page {
     /** Cluster: the theme showing now, the drive modes beside it; every theme below in two rows. */
     lookHero(cv, bottom) {
         const shown = this.shownName();
-        label(cv, CX, 70, 'Now showing');
+        label(cv, CX, 70, this.parkedBuild() ? 'Selected theme' : 'Now showing');
         const pw = 523, ph = 196, px = CX, py = 82;
         this.picture(cv, shown, 'big', px, py, pw, ph);
         // right: name, tag line, the drive modes side by side
@@ -320,7 +348,7 @@ class Page {
         this.pickRow(cv, CX + half + 20, by, half, this.get('byMode') ? 'Otherwise' : 'Layout', 'hudLayout', (v) => this.layoutName(v), 50);
     }
 
-    tag(v) { return v === 'off' ? 'stock ' + this.cfg.what : (this.cfg.look.tags || {})[v] || ''; }
+    tag(v) { return this.parkedBuild() && v !== 'off' && v !== 'm8' ? 'not available' : v === 'off' ? 'stock ' + this.cfg.what : (this.cfg.look.tags || {})[v] || ''; }
 
     /** A theme's picture (black when there is none: BMW's own, or a build without previews). */
     picture(cv, name, size, x, y, w, h) {
