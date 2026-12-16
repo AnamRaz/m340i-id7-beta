@@ -1,7 +1,7 @@
 {
   "id": "rawnaz_m340i_m8",
   "sdkFree": true,
-  "title": "M340i M8 stationary validation",
+  "title": "Raz’s Clusters",
   "description": "Manual parked M8 tach on the iDrive 7 center map surface.",
   "version": "0.37.6",
   "vendor": "custom",
@@ -103,7 +103,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "M340i M8 stationary validation",
+      "title": "Raz’s Clusters",
       "buttons": [
         [
           "BTN_SETTINGS",
