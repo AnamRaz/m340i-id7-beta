@@ -2,6 +2,10 @@
 
 Newest first. Dates are when the build was pushed.
 
+## Dec 16 2026
+
+- **Raz’s Clusters 0.37.7** (rawnaz_m340i_m8, the parked M8 build): the theme you pick on the Themes tab stays picked, also after reopening the app and after a restart. 0.37.5 and 0.37.6 saved it but always marked BMW's own. The page now also says what the cluster shows and what M8's tach waits for, and which themes this build doesn't have. Still for a parked car only: what the cluster draws, and when, is as in 0.37.6. Not yet tested on a car.
+
 ## Nov 28 2026
 
 - **Cluster Themes 0.19.11, HUD Widgets 0.15.10:** a **Power** setting in Cluster Themes (issue #37): hp or kW, whatever the speed unit. It starts on Match speed (hp with mph, kW with km/h), so nothing changes until you pick one. The Map tab and the README now use the new name of robertnisipeanu's app, Maps on cluster (it was Waze on Cluster). Not yet tested on a car.
