@@ -2,7 +2,7 @@
   "id": "m8_cluster",
   "title": "M8 Cluster",
   "description": "Redraws the instrument cluster in an M8-style layout for the M340i: two glass rev blades round the gear and speed (0 to 7000 rpm), four readouts on the left, the drive setup and oil dial on the right, fuel dial; or Off for BMW's own cluster",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "autostart": true,
   "vendor": "custom",
   "loggingId": "OAM8",

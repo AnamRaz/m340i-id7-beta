@@ -4860,10 +4860,11 @@ class HudApp {
                 x.lastTach = k;
                 x.c.uniform(x.ref, 'u_value', [k / 2000]);
             }
-            const key = String(sp.now);
+            const on = sp.now && this.setting('shiftLight') !== false ? 1 : 0;   // "Shift light" off: no red blades
+            const key = String(on);
             if (!force && key === x.last) return;
             x.last = key;
-            x.c.uniform(x.ref, 'u_shiftNow', [sp.now ? 1 : 0]);
+            x.c.uniform(x.ref, 'u_shiftNow', [on]);
         } else if (w.type === 'segbar') {
             const v = this._raw(w.signal);
             const lit = isNum(v) ? Math.max(0, Math.min(w.max, Math.round(v))) : 0;
