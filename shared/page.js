@@ -66,13 +66,12 @@ class Page {
         this.cat = sensors.CATS[0];      // Readouts: the sensor group shown
         this.series = null;              // Badge: the series shown (null: the picked model's)
         this.confirm = null;             // { title, lines, yes, run } while a question is open over the page
-        this.tachAt = 0;                 // the parked build: when a tap on M8 last asked for its tach
     }
 
     start() {
         const ctx = this.ctx;
         // 0.37.0 and 0.37.1 saved M8 under another name: an install updated from them keeps its choice
-        if (this.parkedBuild()) LOOK_KEYS.forEach((k) => { if (ctx.settings.get(k) === 'm340i_m8') ctx.settings.set(k, 'm8'); });
+        if (this.midWindow()) LOOK_KEYS.forEach((k) => { if (ctx.settings.get(k) === 'm340i_m8') ctx.settings.set(k, 'm8'); });
         this.loop = ctx.loop('MAIN', 10, () => this.render());
         ctx.settings.onChange(() => this.kick());
         ctx.onLayout(() => this.kick());
@@ -112,28 +111,12 @@ class Page {
         return this.optLabel(k, v);
     }
     /**
-     * The layout showing now, else the one meant to (before cluster-render answers). The parked build never draws a
-     * whole theme (hud._layoutName is always 'off' there), so its page marks the saved choice and savedNote() says
-     * what the cluster shows; going by the engine, every pick looked as if it had gone back to Stock.
+     * The layout showing now, else the one meant to (before cluster-render answers). On the cluster's middle window
+     * (config.target "map") the saved choice, always: BMW takes that window back whenever it needs it, and the pick
+     * must not look as if it had gone back to Stock. What really shows is hud.shownNow(), said beside it.
      */
-    shownName() { return this.parkedBuild() ? this.hud._chosenName() : this.hud.activeName || this.hud._layoutName() || 'off'; }
-    /** the parked M8 release: M8's tach on the map view, in Park, after a tap; no other theme draws */
-    parkedBuild() { return this.ctx.spec.id === 'rawnaz_m340i_m8'; }
-    /** The parked build: what the cluster shows for the saved theme, and what M8's tach waits for. Reads only. */
-    savedNote() {
-        const hud = this.hud, v = hud._chosenName();
-        if (v === 'off') return null;
-        if (v !== 'm8') return 'Saved, but not available in this build · stock cluster stays';
-        if (hud.parkedGauge) return hud.parkedGauge.ref !== null ? 'Saved · tach sent to the map view' : 'Saved · asking for the map view';
-        return 'Saved · stock cluster showing · '
-            + (this.tachNeeds() || (Date.now() - this.tachAt < 15000 ? 'the cluster did not take the tach, tap M8 again' : 'tap M8 to show the tach'));
-    }
-    /** what the tach still waits for in the car's own readings, else null (hud.tryParkedGauge decides; this only tells) */
-    tachNeeds() {
-        const car = this.hud.demo && this.hud.demo.real, now = Date.now();
-        if (!car || !car.parkedAtRest(now)) return 'the tach needs Park, standing still';
-        return now - car.sampleAt.rpm <= 1000 ? null : 'the tach needs the engine running';
-    }
+    shownName() { return this.midWindow() ? this.hud._chosenName() : this.hud.activeName || this.hud._layoutName() || 'off'; }
+    midWindow() { return this.hud.target === 'map'; }
     /** the layouts a theme card can show (not the calibration ones) */
     looks() { return ((this.item('inSport') || {}).options || []).map((o) => o[0]); }
     /**
@@ -142,15 +125,6 @@ class Page {
      * the screen (the other app steps aside), Cancel changes nothing. Any pick here ends our own stepping aside.
      */
     chooseLayout(key, v) {
-        if (this.ctx.spec.id === 'rawnaz_m340i_m8') {
-            this.hud.stopParkedGauge();
-            this.set(key, v);
-            if (v === 'm8' && key === this.lookKey()) {
-                this.hud.tryParkedGauge();
-                this.tachAt = this.tachNeeds() ? 0 : Date.now();
-            }
-            return;
-        }
         const scr = this.hud.screen;
         if (v === 'off' || !scr || !scr.otherOn()) {
             if (scr) scr.release();
@@ -170,7 +144,7 @@ class Page {
     }
     /** what the Look tab says while the other app has the screen, else null */
     yieldNote() {
-        if (this.parkedBuild()) return this.savedNote();
+        if (this.midWindow()) return this.hud.shownNow().text;
         const scr = this.hud.screen;
         return scr && scr.yielded ? 'Off · ' + scr.otherName + ' has the screen · pick one to take it back' : null;
     }
@@ -188,7 +162,7 @@ class Page {
         const h = bottom + 8;
         cv.clear(C.bg);
         cv.gradientRect(0, 0, W, h, [[0, C.glow], [0.55, '#070a10'], [1, C.bg]]);
-        const on = this.hud.activeName && this.hud.activeName !== 'off';
+        const on = this.midWindow() ? this.hud.shownNow().on : this.hud.activeName && this.hud.activeName !== 'off';
         const dd = this.hud.car && this.hud.car.data(), demo = dd && dd.demo;
         G.frame(cv, this.theme(), [], -1, [
             demo ? { text: dd.demoShow ? 'DEMO' : 'DEMO DATA', color: '#ffb020' } : null,
@@ -214,6 +188,7 @@ class Page {
      */
     demoButton(cv) {
         const hud = this.hud;
+        if (this.midWindow()) { if (this.tab === 'settings') this.freezeButton(cv); return; }      // no made-up values between BMW's gauges
         if (!hud.playDemo) return;
         const playing = hud.demoPlaying(), why = playing ? null : hud.demoBlocked();
         const text = playing ? 'Stop demo' : 'Play demo', h = 36, y = 44;
@@ -230,6 +205,16 @@ class Page {
                 : why ? 'The ' + what + ' is not drawing yet' : '';
         if (info) cv.text(info, x - 16, y + 24, 15, playing ? C.blueHi : C.dim, { align: 'right', literal: true });
         if (!why) cv.target(x, y, w, h, () => { if (hud.demoPlaying()) hud.stopDemo(); else hud.playDemo(); this.kick(); }, 'demo:play', h / 2);
+    }
+
+    /** "Freeze check", top right on the Settings tab: hud.freezeTest(), only in Park at a standstill with M8 showing. */
+    freezeButton(cv) {
+        const hud = this.hud, ok = hud.freezeReady(), text = 'Freeze check', h = 36, y = 44;
+        const w = cv.textWidth(text, 16, { font: 'bold', literal: true }) + 40, x = CR - w;
+        cv.roundRect(x, y, w, h, h / 2, ok ? C.blue : '#ffffff12');
+        cv.text(text, x + w / 2, y + 24, 16, ok ? '#ffffff' : C.dim, { align: 'center', font: 'bold', literal: true });
+        cv.text(hud.freezing ? 'Running · M8 clears, then comes back by itself' : ok ? 'Stops the app for 6 s, then disconnects it for 6 s' : 'Only in Park with M8 showing', x - 16, y + 24, 15, C.dim, { align: 'right', literal: true });
+        if (ok) cv.target(x, y, w, h, () => { hud.freezeTest(); this.kick(); }, 'freeze:check', h / 2);
     }
 
     rail(cv, bottom) {
@@ -274,13 +259,13 @@ class Page {
     /** Cluster: the theme showing now, the drive modes beside it; every theme below in two rows. */
     lookHero(cv, bottom) {
         const shown = this.shownName();
-        label(cv, CX, 70, this.parkedBuild() ? 'Selected theme' : 'Now showing');
+        label(cv, CX, 70, this.midWindow() ? 'Selected theme' : 'Now showing');
         const pw = 523, ph = 196, px = CX, py = 82;
         this.picture(cv, shown, 'big', px, py, pw, ph);
         // right: name, tag line, the drive modes side by side
         const rx = px + pw + 28, rw = CR - rx;
         cv.text(this.layoutName(shown), rx, py + 32, 34, '#ffffff', { font: 'bold', literal: true });
-        cv.text(this.yieldNote() || this.tag(shown), rx, py + 58, 17, this.yieldNote() ? '#e0a340' : C.dim, { literal: true });
+        cv.text(this.yieldNote() || this.tag(shown), rx, py + 58, 17, this.midWindow() && this.hud.shownNow().on ? '#3ddc84' : this.yieldNote() ? '#e0a340' : C.dim, { literal: true });
         const y = this.toggleRow(cv, rx, py + 72, rw, 'Change with the drive mode', 'byMode', 46);
         if (this.get('byMode') === true) {
             // five cells on a plug-in hybrid: narrower, the one the car is in lit instead of "· now"
@@ -348,7 +333,7 @@ class Page {
         this.pickRow(cv, CX + half + 20, by, half, this.get('byMode') ? 'Otherwise' : 'Layout', 'hudLayout', (v) => this.layoutName(v), 50);
     }
 
-    tag(v) { return this.parkedBuild() && v !== 'off' && v !== 'm8' ? 'not available' : v === 'off' ? 'stock ' + this.cfg.what : (this.cfg.look.tags || {})[v] || ''; }
+    tag(v) { return this.midWindow() && v !== 'off' && v !== 'm8' ? 'not available' : v === 'off' ? 'stock ' + this.cfg.what : (this.cfg.look.tags || {})[v] || ''; }
 
     /** A theme's picture (black when there is none: BMW's own, or a build without previews). */
     picture(cv, name, size, x, y, w, h) {

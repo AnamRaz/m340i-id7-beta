@@ -201,7 +201,10 @@ class Car {
         this.subs = [];
         this.t0 = Date.now();
         Object.keys(watches).forEach((iface) => ctx.signals.watch(iface, inst[iface] || '1', watches[iface], this.log, {pollMs: pollMs[iface], onLost: () => {
-            if (iface === 'de.bmw.infrastructure.VehicleInformation') this.parkReports = Object.create(null);
+            if (iface === 'de.bmw.infrastructure.VehicleInformation') {
+                this.parkReports = Object.create(null);
+                ['stage', 'gear', 'program'].forEach((k) => { delete this.live[k]; delete this.sampleAt[k]; });
+            }
             if (iface === 'de.bmw.infotainment.vehicle.Vehicle2') {
                 this.stationarySampleAt = null;
                 delete this.live.speed; delete this.sampleAt.speed;

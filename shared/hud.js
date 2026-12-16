@@ -309,7 +309,23 @@ const PIXEL_BYTES = 16 * 1024 * 1024;   // cluster-render's pixel memory for eve
 const SHEET_AREA_FRAC = 4;       // the first sheet size limit: 1/4 of the target area (see the header)
 const TICK_MS = 50;              // 20 Hz: shift bar and gauges
 const TEXT_MS = 200;             // text re-draws at most 5 times a second (what BMW's own readouts do)
-const TARGET_SIZES = { hud: [800, 480], panel: [1920, 720] };
+const TARGET_SIZES = { hud: [800, 480], panel: [1920, 720], map: [1088, 480] };
+// The "map" target (Raz's Clusters): the cluster's own middle window, which the KOMBI draws under BMW's gauges, so the
+// stock speed, tach, warnings and indicators are never covered. A gauge there is drawn only from live readings:
+const LIVE_MS = 2000;            // speed and revs both younger than this, else the window goes back to BMW
+const LIVE_BACK_MS = 1000;       // ... and live again for this long before it comes back (no flicker)
+const LIVE_POLL_MS = 700;        // both are re-read this often: the car needn't notify a value that stays the same
+const FREEZE_MS = 6000, DROP_MS = 6000;      // the freeze check (freezeTest)
+/**
+ * A shader that stops drawing at u_expires, on cluster-render's own clock (u_time, "time_fps"). _lease() moves it on
+ * while the readings are live; an app that hangs can't, so its last picture goes by itself and never stays up.
+ */
+function leased(fs) {
+    if (!fs) return fs;
+    const main = /void main\(\)\s*\{/;
+    if (!main.test(fs) || /u_time/.test(fs)) throw new Error('this effect cannot carry a lease');
+    return fs.replace(main, 'uniform highp float u_time;\nuniform highp float u_expires;\nvoid main() {\n    if (u_time >= u_expires) { gl_FragColor = vec4(0.0); return; }');
+}
 const MODE_KEY = { comfort: 'inComfort', sport: 'inSport', eco: 'inEco' };
 // a plug-in hybrid's eDrive mode (issue #31; the idea from FDX100's KurdBimmer Themes): its own theme when the driver
 // picked one ("In Hybrid" / "In Electric", Cluster Themes), else the drive mode's
@@ -586,9 +602,11 @@ class HudApp {
         this.hostKey = '';               // the map host sent (_mapHost), '' none
         this.hostCi = null;              // the connection it went on
         // the screen shared with the other app (screen.js): stepping aside while the driver gave it to the other one
-        this.screen = new Screen(this.target === 'panel' ? 'cluster' : 'hud', ctx.dataDir, this.log,
+        this.live = this.target !== 'map';   // map: speed and revs are both live (_liveCheck); nothing is drawn until then
+        this.liveSince = 0;
+        this.screen = new Screen(this.target === 'panel' ? 'cluster' : this.target, ctx.dataDir, this.log,
             () => !!(this.started && this.activeName && this.activeName !== 'off'), () => this._guard('screen', () => this._rebuild()),
-            () => this.scenesApart === true);
+            () => this.target === 'map' || this.scenesApart === true);      // the map window is a scene of its own
         // cluster-render 0.5.1+ gives the panel its own scene id, so the cluster and the HUD can show at once; null until
         // its status says (sceneIdsOf), false while they share one (older versions, or a panel fallen back after the guard)
         this.scenesApart = null;
@@ -838,6 +856,7 @@ class HudApp {
             playerMetadata: (v) => this._mediaFeed('meta', v),
             trackProgress: (v) => this._mediaFeed('progress', v),
         };
+        if (this.target === 'map') ['de.bmw.infotainment.vehicle.CDS', 'de.bmw.infotainment.vehicle.Vehicle2'].forEach((i) => { extra[i] = Object.assign({ $pollMs: LIVE_POLL_MS }, extra[i]); });
         this.car = new Car(this.ctx, ['rpm', 'speed', 'temps', 'accel', 'gear', 'torque'], extra);
         // "Play demo": this.car becomes the show's stand-in (the car's own data unless the show plays)
         this.demo = new DemoShow(this.car, this._demoHooks(), this.log);
@@ -977,7 +996,7 @@ class HudApp {
         this.statusTimer = setInterval(() => this._guard('status', () => this._status()), 5000);
         if (this.target === 'hud') this.claimTimer = setInterval(() => this._guard('hud claim', () => this._hudClaim()), CLAIM_MS);
         this._status();
-        this._startDme();
+        if (this.target !== 'map') this._startDme();
         if (this.waze) { this.waze.start(); this._wazeWant(); }
         this.screen.start();
     }
@@ -1190,9 +1209,80 @@ class HudApp {
     _layoutName() {
         if (this.screen && this.screen.yielded) return 'off';
         if (this.claimBy) return 'off';
+        if (!this.live) return 'off';                   // map: no live speed and revs
+        if (this.target === 'map' && this._chosenName() !== 'm8') return 'off';      // the other themes are whole clusters
         if (this.vstate.hold()) return 'off';           // the switch-off guard (_vehKeep keeps what is up at 8)
         return this._chosenName();
     }
+    /** How old the older one of speed and revs is, ms; Infinity without both, or while they are not the car's own. */
+    _readingAge(now) {
+        const car = this.demo && this.demo.real;
+        if (!car || this.car.data().demo || this.testAt !== null) return Infinity;
+        const age = (k) => (isNum(car.live[k]) && isNum(car.sampleAt[k]) && now >= car.sampleAt[k] ? now - car.sampleAt[k] : Infinity);
+        return Math.max(age('speed'), age('rpm'));
+    }
+    /** map: take the theme down the moment its readings are old, back once they have been live for a while. */
+    _liveCheck(now) {
+        if (this.target !== 'map') return;
+        const fresh = this._readingAge(now) < LIVE_MS;
+        if (!fresh) this.liveSince = 0;
+        else if (!this.liveSince) this.liveSince = now;
+        const live = fresh && (this.live || now - this.liveSince >= LIVE_BACK_MS);
+        if (live === this.live) return;
+        this.live = live;
+        this.log.info(live ? 'speed and revs are live' : 'no live speed and revs: the middle of the cluster goes back to BMW');
+        this._rebuild();
+    }
+    /** map: every layer may draw until its readings would be LIVE_MS old, on cluster-render's clock. */
+    _lease(now) {
+        if (this.target !== 'map' || now - (this.leasedAt || 0) < 250) return;
+        this.leasedAt = now;
+        this.widgets.forEach((x) => this._leaseOne(x, now));
+    }
+    _leaseOne(x, now) {
+        const t = process.hrtime(x.born), left = Math.max(0, LIVE_MS - this._readingAge(now));
+        x.c.uniform(x.ref, 'u_expires', [Math.round(t[0] * 1000 + t[1] / 1e6 + left) / 1000]);
+    }
+    /** map: what the cluster really shows for the saved theme: { on, text }, text null for Stock. Reads only. */
+    shownNow() {
+        const v = this._chosenName(), t = this.targetState || {}, peer = this.screen.peer;
+        const no = (why) => ({ on: false, text: 'Saved · stock display showing · ' + why });
+        if (v === 'off') return { on: false, text: null };
+        if (v !== 'm8') return no('not available in this build');
+        if (this.freezing) return no('freeze check running');
+        if (!this.client.ready) return no('waiting for cluster-render');
+        if (this.problem) return no(this.problem);
+        if (this.vstate.hold()) return no('waiting for the car to be on');
+        if (!this.live) return no(this.setting('demo') === 'on' ? 'demo data is on in All settings' : 'waiting for live speed and revs');
+        if (peer && peer.on) return { on: false, text: 'Saved · ' + this.screen.otherName + ' is on and covers it, turn it off there' };
+        if (t.state === 'shown') return { on: true, text: 'Showing now · in the middle, between the stock gauges' };
+        return no(t.holder || t.state === 'parked' ? 'the car is using the middle of the cluster' : 'asking for the middle of the cluster');
+    }
+    /**
+     * map: the check that a hung or lost overlay leaves the cluster to BMW, in Park at a standstill only. The whole app
+     * stops for FREEZE_MS (nothing is sent, as in a real hang: the lease has to clear M8), then its connections close for
+     * DROP_MS (BMW's own middle has to come back), then M8 returns by itself.
+     */
+    freezeReady() { return this.target === 'map' && !this.freezing && this.shownNow().on && this.demo.real.parkedAtRest(Date.now()); }
+    freezeTest() {
+        if (!this.freezeReady()) return false;
+        this.freezing = true;
+        this.log.info('freeze check: the app stops for ' + FREEZE_MS + ' ms, then drops its connections for ' + DROP_MS + ' ms');
+        this._status();
+        setTimeout(() => {
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, FREEZE_MS);
+            this.clients.forEach((c) => c.close());
+            this.targetState = null;
+            setTimeout(() => this._guard('freeze check', () => {
+                this.freezing = false;
+                this.log.info('freeze check over');
+                if (this.started) this.clients.forEach((c) => c.connect());
+                this._status();
+            }), DROP_MS);
+        }, 300);
+        return true;
+    }
+
     /** The layout the driver picked for now, before anything that makes us step aside. */
     _chosenName() {
         if (this.setting('byMode') === true && this.drivePhev) {
@@ -1324,6 +1414,7 @@ class HudApp {
         const byMode = this.setting('byMode') === true;
         const mode = byMode ? (this.driveRaw ? ' (drive mode not recognised: the car sends ' + this.driveRaw + ')'
             : this.driveMode ? ' (' + MODE_NAME[this.driveMode] + ')' : ' (drive mode not seen yet)') : '';
+        if (this.target === 'map') { const n = this.shownNow(); return this.label + ': ' + (n.text || "BMW's own cluster shows"); }
         const what = this.target === 'panel' ? 'cluster' : 'HUD';
         if (this.activeName === 'off' && this.vehHeld) return this.label + ' paused: the car is off or switching on / off (vehicle state ' + this.vstate.text() + '); it comes back when the car is on';
         if (this.activeName === 'off' && this.claimBy) return this.label + ' off: ' + this.claimBy.charAt(0).toUpperCase() + this.claimBy.slice(1) + ' has the HUD; it comes back when that app lets go';
@@ -1951,7 +2042,10 @@ class HudApp {
 
     _rebuildInner() {
         if (!this.client.ready) return; // the 'ready' handler calls us again
-        if (this._vehKeep()) return;
+        // map: the switch-off guard never keeps a gauge whose readings are old, or a theme the driver turned off
+        const gone = this.target === 'map' && (!this.live || this._chosenName() !== this.activeName);
+        if (!gone && this._vehKeep()) return;
+        if (gone) this.vehHeld = this.vstate.hold();
         this._layerRefs().forEach((r) => r.c.drop(r.ref));
         this.placed = [];
         this.widgets.clear();
@@ -1973,6 +2067,11 @@ class HudApp {
             this._wazeWant();
             this.problem = null; this.layoutTheme = null; this.needsBoost = false; this.needsIntake = false; this.needsHv = false; this.needsFuel = false;
             this.log.info('off: nothing drawn, BMW\'s own ' + (this.target === 'panel' ? 'cluster' : 'HUD') + ' shows');
+            return;
+        }
+        if (this.target === 'map' && (this.client.backend !== 'id7' || String(this.client.targets).split(',').indexOf('map:' + this.size.join('x')) < 0)) {
+            this.problem = 'this cluster has no window M8 fits';
+            this.log.warn(this.problem + ' (' + this.client.backend + ', ' + this.client.targets + ')');
             return;
         }
         let layout;
@@ -2040,7 +2139,7 @@ class HudApp {
             row.forEach((w) => { w.conn = best.ci; });
         }
         // the holiday light string (garland.js): its own image layers on a connection with room for them
-        const gk = this._garlandHoliday(name, shown);
+        const gk = this.target === 'map' ? null : this._garlandHoliday(name, shown);
         if (gk) {
             // an empty model badge (Badge tab "none") is not in the string's way
             const noBadge = !this._token('badge');
@@ -2054,7 +2153,7 @@ class HudApp {
         // the demo show's DEMO tag (demo_script.js), after the light string (an empty tag must not take its place), at a free spot that costs the fewest layers and pixels. It is in every
         // layout (drawn empty until the show plays), so pressing Play changes one small image and rebuilds nothing;
         // the calibration layouts only get it while the show plays (there it would cost a layer)
-        if (this.demo && (this.demo.playing() || !CAL_LAYOUTS[name])) {
+        if (this.target !== 'map' && this.demo && (this.demo.playing() || !CAL_LAYOUTS[name])) {
             const tag = DemoShow.tagWidget(this.target, shown, (l) => { const p = this._plan(l, Math.floor(area / SHEET_AREA_FRAC), waste); return { over: over(p), layers: p.length, px: p.reduce((a, e) => a + (e.kind === 'sheet' ? e.w * e.h : 0), 0) }; });
             if (tag) shown.push(tag);
         }
@@ -2194,13 +2293,17 @@ class HudApp {
         else {
             c = this._clientAt(this._connOf(w));
             const base = { target: this.target, klass: w.class || 'content', z: w.z || 0, x: w.x, y: w.y, w: w.w, h: w.h };
+            // map: in place of BMW's map, as the navigation apps do; BMW's turn arrows and assisted driving view keep theirs
+            if (this.target === 'map') Object.assign(base, { contend: true, guide_hold: false, yield: true, time_fps: 10 });
+            if (this.target === 'map' && (IMAGE_TYPES[w.type] || w.type === 'swatch')) throw new Error('"' + w.type + '" cannot carry a lease');
             if (IMAGE_TYPES[w.type]) ref = c.image(Object.assign({ iw: w.w, ih: w.h }, w.type === 'nav' ? this._navImage(w) : null, base));
-            else ref = c.effect(Object.assign({ fs: w.type === 'swatch' ? calibration.SWATCH : shaders[w.type] }, base));
+            else ref = c.effect(Object.assign({ fs: w.type === 'swatch' ? calibration.SWATCH : this.target === 'map' ? leased(shaders[w.type]) : shaders[w.type] }, base));
             if (!ref) { this.log.warn('widget "' + w.id + '": layer refused'); return; }
             this.placed.push({ c, ref, x: w.x, y: w.y, w: w.w, h: w.h });
         }
         const x = { w, ref, c, ci: sheet ? sheet.ci : this._connOf(w), sheet: sheet || null, last: null, lastPaint: 0, px: null };
         this.widgets.set(w.id, x);
+        if (this.target === 'map') { x.born = process.hrtime(); this._leaseOne(x, Date.now()); }
         const t = this.theme;
         if (w.type === 'atext') {
             const a = this._atlas(w.font, x.ci);
@@ -2626,6 +2729,8 @@ class HudApp {
 
     _tick() {
         const now = Date.now();
+        this._liveCheck(now);
+        this._lease(now);
         this._smoothRpm(now);
         this._cueTick(now);
         if (now - (this.bumpAt || 0) >= 1000) { this.bumpAt = now; smartTemps.bumpTick(this); }
@@ -2679,6 +2784,8 @@ class HudApp {
             if (!force && s === x.last) return;
             x.last = s; x.lastPaint = now;
             x.c.uniform(x.ref, 'u_text', this._atlasCodes(x, s), { type: 'vec4' });
+            // map: the cells are whole, so a centred text with one cell too many moves by half of one
+            if (this.target === 'map' && w.align === 'center') x.c.set(x.ref, { x: w.x + ((x.cells - Math.min(s.length, x.cells)) % 2 ? Math.round(w.w / x.cells / 2) : 0) });
         } else if (w.type === 'nav') this._navUpdate(x, now, force);
         else if (w.type === 'garland') this._garlandTick(x, now);
         else if (w.type === 'text') {
