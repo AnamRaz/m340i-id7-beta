@@ -20,5 +20,7 @@
   is still on the Settings tab ("Leave BMW's bottom strip clear" off).
 - Left side: tire pressure and temperature at each corner round a small car, as on the M8. The four readouts (boost,
   coolant, oil, intake) are still there: Settings tab, "Left side".
+- Now playing on the right while music plays: song, artist, time played and left. The BC button on the left stalk
+  flips it with the drive setup. No album art: no signal an app can read carries it.
 - These new defaults reach a car that already has M8 Cluster too, once, on this update.
 - Rev blades, shift light and timing unchanged.

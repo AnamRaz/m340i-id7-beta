@@ -73,7 +73,7 @@
  *             "line" [x0, y, x1, cap], "tyres" [cx, cy, scale] (the tyre block's car glyph and dividers; the eight
  *             readouts are text widgets with {{tyreP:FL}} .. {{tyreT:RR}} and {{u:pressure}}), "gaugeL" / "gaugeR" { cx, cy, r, (a dial as the M8's: a thin glass bracket whose outer edge is the circle cx, cy, r, lit from the bottom up to the value, drawn over the card; the right one is the left one's mirror)
  *             signal, min, max }, "mark" [x, y, scale], "segbars" [{ x, y, w, h, max, signal } x up to 4] (the
- *             setup level bars, "segSlant" px; the segment at round(signal) is red). Positions in target px.
+ *             setup level bars, "segSlant" px; the segment at round(signal) is red; "segWhen" a showWhen they need). Positions in target px.
  *   mtach     effect layer; the M rev bar: "side" left|right, "max" rpm, and in target px for the LEFT bar
  *             "y0" (0 rpm), "y8" (max), "ym" (the bend), "xm" (outer edge x at the bend; the right bar gives
  *             its own, mirrored), "kTop" / "kBot" (x per y px above / below the bend), "round", "wBot" / "wTop" / "wBend"
@@ -4846,9 +4846,15 @@ class HudApp {
                 const s = x.bars[i], v = s && s.signal ? this._raw(s.signal) : null;
                 return s && isNum(v) ? Math.max(0, Math.min(s.max || 1, Math.round(v))) : 0;
             });
-            const key = vals.map((v) => v[2]).join('|') + '|' + lit.join('|');
+            // "segWhen" (M8 Cluster): the bars drawn only while that showWhen holds (gone while now playing takes their place)
+            const segOn = !w.segWhen || this._shownNow({ showWhen: w.segWhen });
+            const key = vals.map((v) => v[2]).join('|') + '|' + lit.join('|') + '|' + segOn;
             if (!force && key === x.last) return;
             x.last = key;
+            if (force || segOn !== x.segOn) {
+                [0, 1, 2, 3].forEach((i) => { const b = x.bars[i]; x.c.uniform(x.ref, 'u_seg' + i, b && segOn ? [b.x - w.x, b.y - w.y, b.w, b.h] : [0, 0, 0, 0]); });
+                x.segOn = segOn;
+            }
             vals.forEach(([u, G, v]) => x.c.uniform(x.ref, u, [G.cx || 0, G.cy || 0, G.r || 0, v]));
             x.c.uniform(x.ref, 'u_segLit', lit);
         } else if (w.type === 'mtach') {

@@ -256,10 +256,13 @@ CLUSTER_FONTS = [
     ('hx_uc', 'Saira-Italic[wdth,wght].ttf', 25, LOWER + '/', 0, [600, 105]),   # boost's unit, cyan, larger
 ]
 # M8 Cluster (M340i): only the fonts it changed from the M theme's (the rest are baked from aedc573^ by the Cluster Themes set)
+ASCII = ''.join(chr(i) for i in range(32, 127))
 M8_FONTS = [
     ('m_speed', 'Saira-SemiBold.woff', 78, DIGITS + '-'),   # plain open digits: Orbitron's squared 3 read as a 9 (Dec 16 2026)
     ('m_logo', 'Saira-Italic[wdth,wght].ttf', 44, UPPER + LOWER + DIGITS + ' -', 0, [800, 100]),   # the model badge, trunk-badge style
     ('m_gl', 'Saira-SemiBold.woff', 26, DIGITS + '/.-'),    # the fuel and oil dials' numbers, lighter as on the car's own M8
+    ('m_np_title', 'Saira-SemiBold.woff', 28, ASCII),        # now playing: the song (any printable ASCII, hud.js mediaText)
+    ('m_np_small', 'Barlow-Medium.ttf', 22, ASCII),          # now playing: the artist and the times
 ]
 FONTS = {'idrive_hud_widgets': HUD_FONTS, 'cluster_themes': CLUSTER_FONTS, 'm8_cluster': M8_FONTS}
 PAD = 2
