@@ -33,7 +33,8 @@ Besides its own code, the app ships with:
 
 4a. The Orbitron typeface (hud.pack, fonts/m_*): pre-rendered glyphs of Orbitron,
    Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron), with Reserved Font Name
-   "Orbitron", under the SIL Open Font License 1.1 (the same licence text as below).
+   "Orbitron", under the SIL Open Font License 1.1 (the same licence text as below). M8 Cluster's fonts/m_speed and
+   m_gl are bitmaps altered from it (the 3 opened on the left, the 0 drawn heavier) and are not offered as "Orbitron".
 
 4b. The DSEG7 Classic typeface (hud.pack, fonts/d7_*): pre-rendered glyphs of DSEG7 Classic Bold,
    Copyright (c) 2017, keshikan (http://www.keshikan.net), with Reserved Font Name "DSEG",
@@ -42,7 +43,7 @@ Besides its own code, the app ships with:
 4c. The Outfit typeface (hud.pack, fonts/b_*; M8 Cluster's fonts/m_logo): pre-rendered glyphs of Outfit, Copyright 2021 The Outfit Project Authors
    (https://github.com/Outfitio/Outfit-Fonts), under the SIL Open Font License 1.1 (the same licence text as below).
 
-4d. The Saira and Oxanium typefaces (hud.pack, fonts/ae_*, the Aero theme; fonts/hx_*, Saira Italic, the Hexa theme; fonts/no_*, the Notte theme; M8 Cluster's fonts/m_np_title in Saira, m_speed and m_gl in Oxanium): pre-rendered glyphs of Saira, Copyright 2020
+4d. The Saira and Oxanium typefaces (hud.pack, fonts/ae_*, the Aero theme; fonts/hx_*, Saira Italic, the Hexa theme; fonts/no_*, the Notte theme; M8 Cluster's fonts/m_np_title in Saira): pre-rendered glyphs of Saira, Copyright 2020
    The Saira Project Authors (https://github.com/Omnibus-Type/Saira), and of Oxanium, Copyright 2019 The Oxanium Project
    Authors (https://github.com/sevmeyer/oxanium), both under the SIL Open Font License 1.1 (the same licence text as below).
 

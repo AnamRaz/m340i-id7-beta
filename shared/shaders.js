@@ -585,25 +585,25 @@ float rIn(float a, float b, float r) {          // two "inside" distances (posit
     return -(min(-r, max(-a, -b)) + length(max(vec2(r - a, r - b), 0.0)));
 }
 vec4 gauge(vec2 p, vec4 g, float zones, vec4 c) {
-    // M8 Cluster (Dec 16 2026, after close-ups of the car's own M8): not the round bracket but the M8's angled one, a
-    // slanted side (as the rev blades lean) that turns through one rounded corner into a short flat run along the bottom,
+    // M8 Cluster (Dec 16 2026, after close-ups of the car's own M8): not the round bracket but the M8's own, a steep
+    // slanted side (as the rev blades lean) that sweeps through one wide rounded corner into a short flat run at the bottom,
     // both ends cut on a slant to a point at the outer edge; a thin chrome line just outside it with short white marks at
     // empty, the quarters and full. The level reads along the glass, from the bottom end (empty / cold) up to the top.
     float k = g.z / 120.0;
     vec2 q = (p - g.xy) / k;
-    if (q.x < -140.0 || q.x > 70.0 || q.y < -24.0 || q.y > 134.0) return c;
+    if (q.x < -124.0 || q.x > 40.0 || q.y < -28.0 || q.y > 140.0) return c;
     float v = clamp(g.w, 0.0, 1.0);
-    vec2 T = vec2(-118.0, -10.0);                       // the outer edge at the top
-    vec2 d1 = normalize(vec2(0.4, 1.0));                // down the slanted side
+    vec2 T = vec2(-100.0, -12.0);                       // the outer edge at the top
+    vec2 d1 = normalize(vec2(0.28, 1.0));               // down the slanted side
     vec2 n1 = vec2(d1.y, -d1.x);                        // into the dial from the side
-    float yB = 118.0, R = 40.0, xE = 36.0;              // the bottom's outer edge, the corner's round, the run's end
+    float yB = 124.0, R = 70.0, xE = 12.0;              // the bottom's outer edge, the corner's round, the run's end
     float sa = dot(q - T, n1);                          // inside the side's outer line
     float sb = yB - q.y;                                // inside the bottom's outer line
     float dOut = rIn(sa, sb, R);
-    float ws = mix(6.0, 15.0, clamp((q.y + 10.0) / 110.0, 0.0, 1.0)), wb = 13.0;   // glass thickness: thin at the top
-    float dIn = rIn(sa - ws, sb - wb, max(R - 12.0, 4.0));
-    float endTop = q.y + 10.0 - 0.45 * (sa);            // the top cut, slanted to a point at the outer edge
-    float endBot = xE - q.x - 0.45 * (sb);              // the bottom cut, likewise
+    float ws = mix(6.0, 20.0, clamp((q.y + 12.0) / 120.0, 0.0, 1.0)), wb = 20.0;   // glass thickness: thin at the top
+    float dIn = rIn(sa - ws, sb - wb, max(R - wb, 4.0));
+    float endTop = q.y + 12.0 - 0.45 * (sa);            // the top cut, slanted to a point at the outer edge
+    float endBot = xE - q.x - 0.25 * (sb);              // the bottom cut, likewise
     float ends = min(endTop, endBot);
     // the distance along the glass from its bottom end: the run, the corner, the side
     vec2 Cc = vec2(0.0, yB - R);
@@ -618,14 +618,18 @@ vec4 gauge(vec2 p, vec4 g, float zones, vec4 c) {
     else s = sRun + R * acos(clamp(dot(normalize(rel), vec2(0.0, 1.0)), -1.0, 1.0));
     float u = clamp(s / sTot, 0.0, 1.0);
     // the scale's ends a little in from the cuts
-    float u0 = 0.04, u1 = 0.97;
-    float uv = mix(u0, u1, v);
+    // the scale bends as the car's does: half sits 60% of the way up the glass, so 1/2 and 210 F come above the corner
+    float u0 = 0.04, um = 0.6, u1 = 0.97;
+    float uv = v < 0.5 ? mix(u0, um, v * 2.0) : mix(um, u1, v * 2.0 - 1.0);
     // the chrome line outside the glass
-    float lineA = cov((abs(dOut + 6.0) - 0.9) * k) * cov(-ends * k - 2.0 * k + 1.0);
+    float lineA = cov((abs(dOut + 4.0) - 0.9) * k) * cov(-min(q.y + 22.0, endBot) * k - 2.0 * k + 1.0);   // a little past the glass's top, as on the car
     c = over(vec4(0.78, 0.8, 0.86, 0.85 * lineA), c);
     float t = 999.0;
-    for (int i = 0; i < 5; i++) t = min(t, abs(u - mix(u0, u1, float(i) * 0.25)) * sTot);
-    float tick = cov((t - 0.9) * k) * cov((abs(dOut + 3.5) - 3.0) * k);
+    for (int i = 0; i < 5; i++) {
+        float x = float(i) * 0.25;
+        t = min(t, abs(u - (x < 0.5 ? mix(u0, um, x * 2.0) : mix(um, u1, x * 2.0 - 1.0))) * sTot);
+    }
+    float tick = cov((t - 0.9) * k) * cov((abs(dOut + 2.5) - 3.0) * k);
     c = over(vec4(0.97, 0.98, 1.0, tick), c);
     // the glass
     float inside = rIn(min(dOut, -dIn), ends, 1.5);
@@ -639,12 +643,13 @@ vec4 gauge(vec2 p, vec4 g, float zones, vec4 c) {
         c = over(vec4(glass.rgb, glass.a * a), c);
         c = over(vec4(0.85, 0.87, 0.92, 0.45 * cov(abs(inside * k) - 0.6) * (1.0 - lit)), c);   // the unlit glass's outline
         // the coloured ends: fuel red at reserve; oil blue while cold, red when hot
-        float foot = clamp(((zones > 0.5 ? 0.11 : 0.08) - u) * sTot * k + 0.5, 0.0, 1.0);
-        float head = clamp((u - 0.93) * sTot * k + 0.5, 0.0, 1.0);
+        // soft glows at the ends, as on the car, not solid blocks
+        float foot = clamp(((zones > 0.5 ? 0.13 : 0.11) - u) * sTot * k / 14.0, 0.0, 1.0);
+        float head = clamp((u - 0.9) * sTot * k / 14.0, 0.0, 1.0);
         vec3 cold = vec3(0.2, 0.45, 1.0);
         c = over(vec4(zones > 0.5 ? cold : u_red, 0.9 * a * foot), c);
         if (zones > 0.5) c = over(vec4(u_red, 0.9 * a * head), c);
-        c = over(vec4(u_red, a * cov(abs(u - uv) * sTot * k - 1.2)), c);       // the level, across the glass
+        c = over(vec4(u_red, a * cov(abs(u - uv) * sTot * k - 2.6)), c);       // the level, a red bar across the glass
     }
     return c;
 }

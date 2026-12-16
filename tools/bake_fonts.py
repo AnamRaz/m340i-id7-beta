@@ -257,10 +257,16 @@ CLUSTER_FONTS = [
 ]
 # M8 Cluster (M340i): only the fonts it changed from the M theme's (the rest are baked from aedc573^ by the Cluster Themes set)
 ASCII = ''.join(chr(i) for i in range(32, 127))
+M8_THREE = [(0, 0.22, 0.38, 0.78)]   # Orbitron's 3 with its left side opened and a short middle bar
 M8_FONTS = [
-    ('m_speed', 'Oxanium-SemiBold.woff', 84, DIGITS + '-'),   # squared like BMW's own digits, but Orbitron's 3 read as a 9 (Dec 16 2026)
+    # the speed: Orbitron Black, the free face closest to BMW's own cluster digits (BMW's typeface isn't free to ship), the same
+    # face as the gear, as on the car where P and the speed's 0 match; its 3 opened on the left (it read as a 9 in the car, Dec 16
+    # 2026) and its 0 a heavy O with a squarer hole, like BMW's
+    ('m_speed', 'Orbitron[wght].ttf', 84, DIGITS + '-', 0, [900], {'0': 'O'}, '', 0.0, 0, False,
+     {'3': M8_THREE}, {'0': [(0.17, 0.2, 0.28, 0.8), (0.72, 0.2, 0.83, 0.8)]}),
     ('m_logo', 'Outfit[wght].ttf', 40, UPPER + LOWER + DIGITS + ' -', 0, [300]),   # the model badge: thin, upright and silver like the car's own trunk badge (Dec 16 2026)
-    ('m_gl', 'Oxanium-SemiBold.woff', 27, DIGITS + '/.-'),  # the fuel and oil dials' numbers, squared as on the car's own M8
+    ('m_gl', 'Orbitron[wght].ttf', 26, DIGITS + '/.-', 0, [800], {'0': 'O'}, '', 0.0, 0, False,
+     {'3': M8_THREE}, {'0': [(0.18, 0.22, 0.27, 0.78), (0.73, 0.22, 0.82, 0.78)]}),   # the fuel and oil dials' numbers, as the speed
     ('m_np_title', 'Saira-SemiBold.woff', 28, ASCII),        # now playing: the song (any printable ASCII, hud.js mediaText)
     ('m_np_small', 'Barlow-Medium.ttf', 22, ASCII),          # now playing: the artist and the times
 ]
@@ -269,7 +275,7 @@ PAD = 2
 ATLAS_W = 1024
 
 
-def bake(out, name, file, size, chars, stroke=0, weight=None, subs=None, tuck='', slant=0.0, outline=0, prop=False):
+def bake(out, name, file, size, chars, stroke=0, weight=None, subs=None, tuck='', slant=0.0, outline=0, prop=False, carve=None, fill=None):
     """stroke: px of extra weight round every glyph (Michroma has one weight). weight: a named instance of a
     variable font (Orbitron: Regular .. Black), for the M theme's squared BMW-style gear, speed and numbers; or a list
     of axis values in the font's own order (Saira Italic: [weight, width], Hexa).
@@ -278,7 +284,10 @@ def bake(out, name, file, size, chars, stroke=0, weight=None, subs=None, tuck=''
     they don't count towards the cell, and one that rises above it is drawn lower so its top meets the cell's.
     slant: an italic made by shearing (x shift per px above the baseline, 0.2 = about 11 degrees; the fonts have no italics).
     outline: px; the glyph drawn hollow, only a ring that wide round its outline (Apex's gear).
-    prop: the digits keep their own widths (a narrow 1), not one shared advance (Notte's speed)."""
+    prop: the digits keep their own widths (a narrow 1), not one shared advance (Notte's speed).
+    carve / fill: {char: [(x0, y0, x1, y1), ...]} boxes, as fractions of the glyph's inked box, cleared or filled
+    after drawing (M8 Cluster: Orbitron's 3 opened on the left so it can't read as a 9 or an 8; its O made heavier
+    with a squarer hole, as on BMW's own cluster 0)."""
     font = ImageFont.truetype(os.path.join(SRC, file), size)
     if isinstance(weight, (list, tuple)): font.set_variation_by_axes(list(weight))   # axis values, in the font's order
     elif weight: font.set_variation_by_name(weight)
@@ -309,6 +318,12 @@ def bake(out, name, file, size, chars, stroke=0, weight=None, subs=None, tuck=''
             inner = Image.new('L', (w, height), 0)
             ImageDraw.Draw(inner).text(at, glyph(c), font=font, fill=255, anchor='ls', stroke_width=stroke - outline, stroke_fill=255)
             img = ImageChops.subtract(img, inner)
+        for boxes_, ink_ in ((carve or {}).get(c), 0), ((fill or {}).get(c), 255):
+            if boxes_:
+                bx = img.getbbox()
+                bw, bh = bx[2] - bx[0], bx[3] - bx[1]
+                for x0, y0, x1, y1 in boxes_:
+                    ImageDraw.Draw(img).rectangle((round(bx[0] + x0 * bw), round(bx[1] + y0 * bh), round(bx[0] + x1 * bw) - 1, round(bx[1] + y1 * bh) - 1), fill=ink_)
         if slant:
             base = PAD - top
             img = img.transform(img.size, Image.AFFINE, (1, slant, -slant * base, 0, 1, 0), resample=Image.BICUBIC)

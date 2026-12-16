@@ -13,10 +13,11 @@
 
 - Badge at the top like the car's own trunk badge: small M stripes against a thin, upright, silver "M340i", without "BMW".
 - No drive mode text under the speed.
-- Squared speed digits, closer to BMW's own and clear enough that a 3 no longer reads like a 9. The gear letter is
-  unchanged.
-- Fuel and oil dials shaped and marked like the M8's own: an angled bracket that runs down and turns into a flat
-  foot, squared numbers, fuel red below reserve, oil blue when cold and red when hot, with white scale marks.
+- Speed digits in the same heavy squared face as the gear, as on the M8, with the 3 opened on the left so it no
+  longer reads like a 9. BMW's own cluster typeface isn't free to share, so this is the closest free one.
+- Fuel and oil dials shaped and marked like the M8's own: a tapered glass that runs steeply down and sweeps into a
+  short flat foot, a thin chrome line with white marks, the half mark 60% of the way up, a red bar at the level,
+  squared numbers beside the glass, fuel glowing red at reserve, oil blue when cold and red when hot.
 - BMW's own bottom bar (range, clock, outside temperature) shows by default, as on the M8. The theme's own bottom row
   is still on the Settings tab ("Leave BMW's bottom strip clear" off).
 - Left side: tire pressure and temperature at each corner round a small car, as on the M8. The four readouts (boost,
