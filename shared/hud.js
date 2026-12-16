@@ -602,10 +602,6 @@ class HudApp {
         this._setupVehicleData();
         this.layouts.onChange(() => this._rebuild());
         ctx.settings.onChange((key) => {
-            if (this.ctx.spec.id === 'rawnaz_m340i_m8') {
-                if (this.parkedGauge) this.stopParkedGauge();
-                return;
-            }
             // a theme or layout picked anywhere (the page asks first, the kit's All settings list doesn't): no longer stepping aside
             if (['hudLayout', 'inComfort', 'inSport', 'inEco', 'inHybrid', 'inElectric', 'byMode'].indexOf(key) >= 0 && this.screen.yielded) this.screen.release();
             if (PLACE_KEYS.indexOf(key) >= 0) this._guard('place', () => this._place());
@@ -868,7 +864,7 @@ class HudApp {
             const c = new ClusterRender(ci ? this.ctx.spec.id + '_' + (ci + 1) : this.ctx.spec.id, this.socketPath);
             this.clients.push(c);
             this._wireClientEvents(c, ci);
-            if (this.started && this.ctx.spec.id !== 'rawnaz_m340i_m8') { this.log.info('connection ' + (ci + 1) + ' to cluster-render'); c.connect(); }
+            if (this.started) { this.log.info('connection ' + (ci + 1) + ' to cluster-render'); c.connect(); }
         }
         return this.clients[i];
     }
@@ -969,7 +965,6 @@ class HudApp {
     start() {
         this.log.info('connecting to cluster-render at ' + this.socketPath);
         this.started = true;
-        if (this.ctx.spec.id === 'rawnaz_m340i_m8') return;
         this.clients.forEach((c) => c.connect());
         this.tickTimer = setInterval(() => this._guard('tick', () => this._tick()), TICK_MS);
         // Auto theme: check for sunrise / sunset once a minute; the status line too
@@ -1097,7 +1092,6 @@ class HudApp {
     }
 
     stop() {
-        this.stopParkedGauge();
         clearInterval(this.tickTimer);
         clearInterval(this.themeTimer);
         clearInterval(this.statusTimer);
@@ -1193,117 +1187,7 @@ class HudApp {
     onStatus(fn) { this.statusListeners.push(fn); if (this.lastStatus) fn(this.lastStatus); }
 
     /** The layout name to show now: per drive mode when that's on and known, else the plain setting. */
-    stopParkedGauge() {
-        const trial = this.parkedGauge;
-        if (!trial) return;
-        this.parkedGauge = null;
-        clearInterval(trial.timer);
-        trial.car.onParkInput = null;
-        try {
-            if (trial.ref !== null) trial.client.drop(trial.ref);
-        } finally {
-            trial.client.close();
-        }
-    }
-
-    // No physical cluster layout has qualified yet. The replay fixture supplies its own renderer.
-    supportsContinuousMap(client) { return false; }
-
-    tryParkedGauge() {
-        this.stopParkedGauge();
-        const car = this.demo && this.demo.real;
-        let continuous = false;
-        const freshSpeed = now => isNum(car.live.speed) && car.live.speed >= 0 &&
-            isNum(car.sampleAt.speed) && now >= car.sampleAt.speed && now - car.sampleAt.speed <= 1000;
-        const eligible = now => this.started && this.ctx.spec.id === 'rawnaz_m340i_m8' && car &&
-            (continuous ? freshSpeed(now) : car.parkedAtRest(now)) && !this.car.data().demo && !this.vstate.hold() &&
-            !this.screen.yielded && !this.claimBy && !this.navShown &&
-            !this.m8RendererHeld && this.setting('_m8Inactive') !== true &&
-            (!this.config.license || this.licensed === true) &&
-            isNum(car.live.rpm) && car.live.rpm >= 0 && isNum(car.sampleAt.rpm) &&
-            now >= car.sampleAt.rpm && now - car.sampleAt.rpm <= 1000;
-        if (!eligible(Date.now())) return;
-        // A separate connection owns this single effect. No saved layout is selected.
-        const client = new ClusterRender(this.ctx.spec.id, this.socketPath);
-        const started = process.hrtime();
-        const trial = {client, car, ref: null, timer: null};
-        this.parkedGauge = trial;
-        const stop = () => { if (this.parkedGauge === trial) this.stopParkedGauge(); };
-        const valid = () => this.parkedGauge === trial && (trial.ref !== null || process.hrtime(started)[0] < 10) && eligible(Date.now());
-        const tick = () => {
-            if (!valid()) return stop();
-            if (trial.ref === null) return;
-            // bimmer-lab / jsbaughman d1a725b, _smoothRpm's 40 ms quick response.
-            // Begin each trial at the first measured RPM. Never predict a lift or a shift.
-            const now = process.hrtime(started), elapsed = now[0] * 1000 + now[1] / 1e6;
-            const raw = car.live.rpm;
-            trial.rpm = trial.lastMs === undefined ? raw :
-                trial.rpm + (raw - trial.rpm) * (1 - Math.exp(-(elapsed - trial.lastMs) / 40));
-            trial.lastMs = elapsed;
-            {
-                const clock = process.hrtime(trial.layerStarted);
-                const samples = [car.sampleAt.rpm, car.sampleAt.speed];
-                if (!continuous) {
-                    samples.push(car.stationarySampleAt);
-                    Object.keys(car.parkReports).forEach(key => samples.push(car.parkReports[key]));
-                }
-                const oldest = Math.min.apply(null, samples);
-                const remaining = Math.max(0, 1000 - (Date.now() - oldest));
-                client.uniform(trial.ref, 'u_expires', [clock[0] + clock[1] / 1e9 + remaining / 1000]);
-            }
-            client.uniform(trial.ref, 'u_level', [Math.min(1, trial.rpm / 8000)]);
-        };
-        car.onParkInput = () => { if (!valid()) stop(); };
-
-        client.on('disconnected', stop);
-        client.on('refused', stop);
-        client.on('layer', (ref, state) => {
-            if (['shown','waiting'].indexOf(state) < 0) stop();
-        });
-        client.on('target', (target, state, holder, reason, guideDisabled, disabled) => {
-            if (target === 'map' && (disabled || guideDisabled || holder === 'stock' || holder === 'foreign' ||
-                ['idle','acquiring','shown'].indexOf(state) < 0)) stop();
-        });
-        client.on('ready', () => {
-            if (!valid() || trial.ref !== null || client.backend !== 'id7' ||
-                !String(client.targets).split(',').includes('map:1088x480')) return stop();
-            continuous = this.supportsContinuousMap(client);
-            trial.layerStarted = process.hrtime();
-            // Mirrored MIT M View scale path, without the upstream panel, speed scale or labels.
-            const shader = [
-                'precision mediump float; varying vec2 v_uv; uniform float u_level; uniform highp float u_time;',
-                'uniform highp float u_expires;',
-                'void seg(vec2 p,vec2 a,vec2 b,float start,float span,inout float d,inout float level){vec2 ab=b-a;float t=clamp(dot(p-a,ab)/dot(ab,ab),0.,1.);float e=length(p-a-ab*t);if(e<d){d=e;level=start+span*t;}}',
-                'void main(){if(u_time>=u_expires){gl_FragColor=vec4(0.);return;}vec2 p=v_uv*vec2(88.,120.);float d=999.,level=0.;',
-                'seg(p,vec2(4.000,116.000),vec2(13.393,116.000),0.00000,0.04311,d,level);',
-                'seg(p,vec2(13.393,116.000),vec2(13.807,115.860),0.04311,0.00201,d,level);',
-                'seg(p,vec2(13.807,115.860),vec2(17.467,113.277),0.04512,0.02056,d,level);',
-                'seg(p,vec2(17.467,113.277),vec2(17.882,113.137),0.06568,0.00201,d,level);',
-                'seg(p,vec2(17.882,113.137),vec2(62.814,113.137),0.06768,0.20622,d,level);',
-                'seg(p,vec2(62.814,113.137),vec2(82.456,93.681),0.27391,0.12689,d,level);',
-                'seg(p,vec2(82.456,93.681),vec2(84.000,88.979),0.40080,0.02271,d,level);',
-                'seg(p,vec2(84.000,88.979),vec2(77.993,31.592),0.42351,0.26482,d,level);',
-                'seg(p,vec2(77.993,31.592),vec2(75.479,27.894),0.68833,0.02052,d,level);',
-                'seg(p,vec2(75.479,27.894),vec2(55.409,11.411),0.70886,0.11920,d,level);',
-                'seg(p,vec2(55.409,11.411),vec2(53.498,10.792),0.82805,0.00922,d,level);',
-                'seg(p,vec2(53.498,10.792),vec2(29.048,5.304),0.83727,0.11501,d,level);',
-                'seg(p,vec2(29.048,5.304),vec2(18.734,4.000),0.95228,0.04772,d,level);',
-                'float mark=1.-smoothstep(.012,.028,abs(level-u_level));gl_FragColor=vec4(mix(vec3(.64),vec3(.97,.13,.18),mark),1.-smoothstep(1.5+mark,2.5+mark,d));}'
-            ].join('\n');
-            trial.ref = client.effect({target:'map', contend:false, exclusive:false, guide_hold:false, yield:true, time_fps:10, x:500, y:180, w:88, h:120, fs:shader});
-            tick();
-        });
-        trial.timer = setInterval(tick, 50);
-        try {
-            client.connect();
-            if (!client.sock) return stop();
-            client.sock.once('close', stop);
-        } catch (error) { stop(); throw error; }
-    }
-
     _layoutName() {
-        // Parked-release identity never activates an upstream panel layout from preferences.
-        if (this.ctx.spec.id === 'rawnaz_m340i_m8') return 'off';
         if (this.screen && this.screen.yielded) return 'off';
         if (this.claimBy) return 'off';
         if (this.vstate.hold()) return 'off';           // the switch-off guard (_vehKeep keeps what is up at 8)
