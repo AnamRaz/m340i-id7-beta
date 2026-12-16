@@ -28,3 +28,14 @@
   flips it with the drive setup. No album art: no signal an app can read carries it.
 - These new defaults reach a car that already has M8 Cluster too, once, on this update.
 - Rev blades, shift light and timing unchanged.
+
+## M8 Cluster 1.2.0 (Dec 16, 2026)
+
+- Fuel and oil dials: the earlier tapered design is back (a slanted side into a wide rounded corner and a short flat
+  run, a thin chrome line with white marks, lit from the empty end, a red bar at the level), moved down into the
+  empty bottom corners and drawn about 18% bigger.
+- No thin grey borders round the tire pressure block and now playing.
+- Now playing shows a seek bar (white up to the song's place, with a dot) in place of the time played and left.
+- The top reads LEGGY, spaced out, in Metal Mania, a free heavy-metal style typeface (SIL Open Font License 1.1, see
+  NOTICE), in place of the M stripes and the model badge. The Badge tab no longer changes the top of this theme.
+

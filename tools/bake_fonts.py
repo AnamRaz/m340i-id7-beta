@@ -269,6 +269,8 @@ M8_FONTS = [
      {'3': M8_THREE}, {'0': [(0.18, 0.22, 0.27, 0.78), (0.73, 0.22, 0.82, 0.78)]}),   # the fuel and oil dials' numbers, as the speed
     ('m_np_title', 'Saira-SemiBold.woff', 28, ASCII),        # now playing: the song (any printable ASCII, hud.js mediaText)
     ('m_np_small', 'Barlow-Medium.ttf', 22, ASCII),          # now playing: the artist and the times
+    # the top badge, LEGGY (M8 Cluster 1.2.0): Metal Mania, a free heavy-metal style face (OFL), spaced out by the widget
+    ('m_leggy', 'MetalMania-Regular.ttf', 60, 'LEGY'),
 ]
 FONTS = {'idrive_hud_widgets': HUD_FONTS, 'cluster_themes': CLUSTER_FONTS, 'm8_cluster': M8_FONTS}
 PAD = 2

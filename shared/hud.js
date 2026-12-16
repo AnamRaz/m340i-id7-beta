@@ -68,12 +68,12 @@
  *             left card, traced off the M8 photo: outer edge x, bottom y, the big round at the bottom outer corner, the
  *             rounding where the top curve meets the outer edge; the right card is its mirror), "cardTop" [a, b, c] (the
  *             card's top edge, y = a x^2 + b x + c), "cardCutR" [cx, cy, r] (the right card's lower outer corner cut on
- *             that circle, in the mirrored left frame), "cardFill" 0..1 (grey level, 0 = black: outline only), "blade" { xm, ym,
+ *             that circle, in the mirrored left frame), "cardFill" 0..1 (grey level, 0 = black: outline only); no "card": no cards, "blade" { xm, ym,
  *             kTop, kBot, round } (the left rev blade's outer edge, as mtach; the card ends "bladeGap" px before it),
  *             "line" [x0, y, x1, cap], "tyres" [cx, cy, scale] (the tyre block's car glyph and dividers; the eight
  *             readouts are text widgets with {{tyreP:FL}} .. {{tyreT:RR}} and {{u:pressure}}), "gaugeL" / "gaugeR" { cx, cy, r, (a dial as the M8's: a thin glass bracket whose outer edge is the circle cx, cy, r, lit from the bottom up to the value, drawn over the card; the right one is the left one's mirror)
  *             signal, min, max }, "mark" [x, y, scale], "segbars" [{ x, y, w, h, max, signal } x up to 4] (the
- *             setup level bars, "segSlant" px; the segment at round(signal) is red; "segWhen" a showWhen they need). Positions in target px.
+ *             setup level bars, "segSlant" px; the segment at round(signal) is red; "segWhen" a showWhen they need), "seek" { x, y, w, signal, when } (a song seek bar, signal 0..100, default mediaPct; "when" a showWhen). Positions in target px.
  *   mtach     effect layer; the M rev bar: "side" left|right, "max" rpm, and in target px for the LEFT bar
  *             "y0" (0 rpm), "y8" (max), "ym" (the bend), "xm" (outer edge x at the bend; the right bar gives
  *             its own, mirrored), "kTop" / "kBot" (x per y px above / below the bend), "round", "wBot" / "wTop" / "wBend"
@@ -3407,6 +3407,8 @@ class HudApp {
             c.uniform(ref, 'u_holeR', [this._holeRadius(w)]);
             x.gauges = [['u_gaugeL', L], ['u_gaugeR', R]];
             x.bars = bars;
+            c.uniform(ref, 'u_seek', [0, 0, 0, 0]);
+            x.seekKey = null;
         } else if (w.type === 'mtach') {
             const max = w.max || 8000, [redFrom, orange] = this._redMarks(max);
             const right = w.side === 'right';
@@ -4848,7 +4850,10 @@ class HudApp {
             });
             // "segWhen" (M8 Cluster): the bars drawn only while that showWhen holds (gone while now playing takes their place)
             const segOn = !w.segWhen || this._shownNow({ showWhen: w.segWhen });
-            const key = vals.map((v) => v[2]).join('|') + '|' + lit.join('|') + '|' + segOn;
+            // "seek" (M8 Cluster 1.2.0): the song's seek bar { x, y, w, signal (mediaPct), when (a showWhen) }
+            const sk = w.seek, skOn = !!sk && this._shownNow({ showWhen: sk.when }), skV = skOn ? this._raw(sk.signal || 'mediaPct') : null;
+            const skF = skOn ? (isNum(skV) ? Math.round(Math.min(100, Math.max(0, skV)) * 4) / 400 : 0) : -1;
+            const key = vals.map((v) => v[2]).join('|') + '|' + lit.join('|') + '|' + segOn + '|' + skF;
             if (!force && key === x.last) return;
             x.last = key;
             if (force || segOn !== x.segOn) {
@@ -4857,6 +4862,10 @@ class HudApp {
             }
             vals.forEach(([u, G, v]) => x.c.uniform(x.ref, u, [G.cx || 0, G.cy || 0, G.r || 0, v]));
             x.c.uniform(x.ref, 'u_segLit', lit);
+            if (force || skF !== x.seekKey) {
+                x.c.uniform(x.ref, 'u_seek', skOn ? [sk.x - w.x, sk.y - w.y, sk.w, skF] : [0, 0, 0, 0]);
+                x.seekKey = skF;
+            }
         } else if (w.type === 'mtach') {
             // the blades' revs (u_value) go out from _tachTick at the frame rate; here the shift flash, and everything on a rebuild
             const sp = this._shift();
