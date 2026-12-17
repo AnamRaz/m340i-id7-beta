@@ -712,7 +712,7 @@
       "font": "m_gear",
       "color": "fg",
       "align": "center",
-      "hotWhen": "now",
+      "hotWhen": "lit",
       "toggle": "!mapUp"
     },
     {
@@ -755,7 +755,7 @@
       "font": "m_gear",
       "color": "fg",
       "align": "right",
-      "hotWhen": "now",
+      "hotWhen": "lit",
       "toggle": "mapUp"
     },
     {

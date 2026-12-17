@@ -94,12 +94,13 @@ def main():
     W.append(text('rpm_u', CX - 100, CY + 114, 200, 0, 'RPM x 1000', 'lx_small', DIM, rate=2000, toggle=hide))
     W.append(text('speed_u', CX - 80, CY - 44, 160, 0, '{{u:speed}}', 'lx_small', WHITE, rate=2000, toggle=hide))
     W.append(text('speed', CX - 150, CY - 74 - CELL['lx_speed'] / 2, 300, 0, '{{speed}}', 'lx_speed', WHITE, rate=45, own=True, conn=2, toggle=hide))
-    W.append(text('gear', CX - 90, CY + 30 - CELL['lx_gear'] / 2, 180, 0, '{{gearnum}}', 'lx_gear', WHITE, rate=45, own=True, conn=2, toggle=hide))
+    W.append(text('gear', CX - 90, CY + 30 - CELL['lx_gear'] / 2, 180, 0, '{{gearnum}}', 'lx_gear', WHITE, rate=45, own=True, conn=2, toggle=hide,
+                   hotWhen='lit'))
     W.append(text('mode', CX - 120, CY + 84, 240, 0, '{{mode}}', 'lx_small', RED, toggle=hide))
     # map view: the map fills the centre; the speed and the gear sit in its dark foot
     W.append(text('speed_m', CX - 150, CY + RI - 80, 160, 56, '{{speed}}', 'lx_speed', WHITE, align='right', rate=45,
                   own=True, conn=2, toggle='mapUp'))
-    W.append(text('gear_mp', CX + 30, CY + RI - 80, 90, 56, '{{gearnum}}', 'lx_speed', RED, align='left', rate=45,
+    W.append(text('gear_mp', CX + 30, CY + RI - 80, 90, 56, '{{gearnum}}', 'lx_speed', WHITE, align='left', rate=45, hotWhen='lit',
                   own=True, conn=2, toggle='mapUp'))
 
     # the header: range on the right, as the photo's fuel readout

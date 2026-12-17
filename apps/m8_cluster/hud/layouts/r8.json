@@ -416,7 +416,8 @@
    "rate": 45,
    "own": true,
    "conn": 2,
-   "toggle": "!mapUp"
+   "toggle": "!mapUp",
+   "hotWhen": "lit"
   },
   {
    "id": "mode",
@@ -470,13 +471,14 @@
    "text": "{{gearnum}}",
    "font": "lx_speed",
    "color": [
-    228,
-    38,
-    30,
+    236,
+    238,
+    242,
     255
    ],
    "align": "left",
    "rate": 45,
+   "hotWhen": "lit",
    "own": true,
    "conn": 2,
    "toggle": "mapUp"

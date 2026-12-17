@@ -1989,6 +1989,8 @@ class HudApp {
         // the count-in (setting "shiftCue"): "now" is the cue's early, latched flash (shift_cue.js), else the rpm at the point
         sp.now = this._countIn() ? this.cue.now.shift : isNum(rpm) && rpm >= sp.rpm;
         sp.oilCold = isNum(d.oil) && d.oil < 80;
+        // "lit": past the shift point with the shift lights switched on (M8 Cluster's gear, red only while they show)
+        sp.lit = this._shiftNow(Date.now())[0] >= 1;   // the same point the shift lights use
         return sp;
     }
 

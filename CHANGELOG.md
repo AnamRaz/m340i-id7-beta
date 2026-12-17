@@ -36,6 +36,8 @@
   empty bottom corners and drawn about 18% bigger.
 - No thin grey borders round the tire pressure block and now playing.
 - Now playing shows a seek bar (white up to the song's place, with a dot) in place of the time played and left.
+- The gear is white, in both styles, and turns red only while the shift lights are on (past the shift point, with
+  the shift lights switched on). Before, it turned red at the shift point even with the shift lights off.
 - The top is left clear, with no M stripes or model badge. The Badge tab no longer changes the top of this theme.
 - Now playing (and the drive setup rows) sit a little further right and higher, in the empty space above the oil
   dial, and the tire pressures (or the four readouts) a little further left and higher, to match.
