@@ -5592,9 +5592,10 @@ void main() {
         // the middle's edge: a circle with a small slot cut into it where the needle points (straight sides, a flat
         // bottom, the needle on its centre line); the metal ring follows that edge, so it steps in round the slot
         // (1.3.0, the owner's ask: its sides slant a little, so it is a touch wider at the ring's edge than at its bottom)
-        float hw = 8.0, dep = 6.0, sl = 0.5, fb = Ri - 1.0 - dep;
+        float hw = 5.5, dep = 5.0, sl = 1.3, fb = Ri - 1.0 - dep;   // sides at a gentle slant, as on the photo
         float dBox = max((abs(nside) - hw - sl * max(fwd - fb, 0.0)) / sqrt(1.0 + sl * sl), fb - fwd);
-        float dM = max(r - (Ri - 1.0), -dBox);
+        float ea = r - (Ri - 1.0), eb = -dBox, hb = clamp(0.5 + 0.5 * (ea - eb) / 3.0, 0.0, 1.0);
+        float dM = mix(eb, ea, hb) + 3.0 * hb * (1.0 - hb);   // the bends rounded a little, as on the photo
         c = put(c, vec3(0.012, 0.012, 0.014) + vec3(0.03) * clamp(-d.y / Ri, 0.0, 1.0) * (1.0 - r / Ri), cov(r - Ri));
         float rt = clamp(1.0 + dM / 6.0, 0.0, 1.0);
         float spec = pow(abs(cos(th + 2.25)), 14.0) + 0.55 * pow(abs(cos(th - 0.6)), 22.0);
@@ -5652,7 +5653,7 @@ void main() {
         c = put(c, mk * 0.75, cov(m0 - 0.55) * cov(abs(r - (R - 8.0)) - 5.0) * ok);
         // the needle (1.3.0, after the owner's R8 photo): a red bar from the notch in the middle's ring out to the marks
         // (it starts square, a small dark gap short of the slot's bottom: it hovers, it doesn't touch the ring)
-        float nst = Ri + 0.5;
+        float nst = Ri + 2.0;
         vec2 n0 = u_tach.xy + dir2 * nst, n1 = u_tach.xy + dir2 * (R - 6.0);
         float along = clamp((fwd - nst) / (R - 6.0 - nst), 0.0, 1.0);
         float cut = cov(nst - fwd);
