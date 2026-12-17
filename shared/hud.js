@@ -445,6 +445,7 @@ const GIALLO_FACES = {
 const TUNE_STALE_MS = 6000, TUNE_RAIL_MAX = 35, TUNE_TIMEOUT_MS = 600, TUNE_RETRY_MS = 5000;   // Vetro's Tuning tiles: a reading older than this shows none; the rail's scale, MPa
 const FLAME_MS = [450, 700];       // Corsa's exhaust flames (coflame): an upshift's burst, a downshift's pops (ms)
 const TACH_MS = 16;              // ~60 Hz: the rev counter's needle / band alone (_tachTick), the display's own frame rate
+const GROW_STEP = 0.04;          // text "grow": the size steps of the R8 style's rev numbers as the needle nears them
 const TEXT_MS = 200;             // text re-draws at most 5 times a second (what BMW's own readouts do)
 const TARGET_SIZES = { hud: [800, 480], panel: [1920, 720] };
 const MODE_KEY = { comfort: 'inComfort', sport: 'inSport', eco: 'inEco' };
@@ -460,7 +461,7 @@ const TEXT_CACHE_BYTES = 6 * 1024 * 1024;
 const textCache = new Map();
 let textCacheBytes = 0;
 function cachedText(w, h, s, o) {
-    const k = [w, h, s, o.font, o.offsetY, o.color, o.align, o.spacing, o.x, o.color2, o.glow].join('|');
+    const k = [w, h, s, o.font, o.offsetY, o.color, o.align, o.spacing, o.x, o.color2, o.glow, o.scale || 1].join('|');
     let buf = textCache.get(k);
     if (buf) { textCache.delete(k); textCache.set(k, buf); return buf; }
     buf = textRaster.drawText(w, h, s, o);
@@ -474,7 +475,7 @@ function cachedText(w, h, s, o) {
 }
 // settings that always rebuild (they pick another layout, change the theme's colours or what is placed where); every
 // other setting first tries _softSwitch, which swaps text in the layers already on the cluster
-const HARD_KEYS = ['hudLayout', 'byMode', 'inComfort', 'inSport', 'inEco', 'keepStrip', 'holiday', 'nightDim', 'redline', 'demo', 'mapInTheme', 'circuitMap', 'vetroRev', 'vetroBright', 'vetroRight', 'vetroCamTach', 'showBoost', 'vetroHv', 'gialloRight', 'gialloFace', 'gialloLeft', 'viaggioFace', 'm8Left'];
+const HARD_KEYS = ['hudLayout', 'byMode', 'inComfort', 'inSport', 'inEco', 'keepStrip', 'hideDriveMode', 'holiday', 'nightDim', 'redline', 'demo', 'mapInTheme', 'circuitMap', 'vetroRev', 'vetroBright', 'vetroRight', 'vetroCamTach', 'showBoost', 'vetroHv', 'gialloRight', 'gialloFace', 'gialloLeft', 'viaggioFace', 'm8Left'];
 // (0.17.4: "Leave BMW's bottom strip clear" is gone. Since 0.17.0 every cluster theme ends above BMW's strip anyway;
 // its squeeze to 662 / 720 only lifted the theme off the bottoms of BMW's own gauges, car photo Nov 14 2026.)
 // settings that only change what a text shows (the next tick paints it), no rebuild
@@ -4283,7 +4284,16 @@ class HudApp {
             // over its warning limit: the value flashes in the shift red
             // ("warnFlash": false: not on a tile that turns red itself, the Dyno theme's)
             if (w.warnFlash !== false && this._warning(w) && Math.floor(now / WARN_FLASH_MS) % 2 === 0) role = 'hot';
-            const key = s + '|' + role;
+            // "grow" [rpm, small, reach] (M8 Cluster 1.3.0, the R8 style's rev numbers): drawn at "small" of its size while
+            // the revs are "reach" rpm or more away from "rpm", full size with the needle on it, eased between, in steps of
+            // GROW_STEP so a sweep of the needle repaints each number a few times, not on every frame
+            let scale = 1;
+            if (w.grow) {
+                const r = isNum(this.rpmF) ? this.rpmF : this._raw('rpm');
+                const t = isNum(r) ? Math.max(0, 1 - Math.abs(r - w.grow[0]) / w.grow[2]) : 0, e = t * t * (3 - 2 * t);
+                scale = Math.round((w.grow[1] + (1 - w.grow[1]) * e) / GROW_STEP) * GROW_STEP;
+            }
+            const key = s + '|' + role + '|' + scale;
             if (!force && key === x.last) return;
             x.last = key; x.lastPaint = now;
             // "fit": smaller fonts to fall back on when the text is wider than the box (a readout slot showing a
@@ -4305,7 +4315,7 @@ class HudApp {
             const opts = {
                 font, offsetY, color: color(this.theme, role), align: w.align, spacing: w.spacing, x: w.dx || 0,
                 color2: w.color2 && role !== 'hot' ? color(this.theme, w.color2) : null,
-                glow: w.glow ? this.theme.glow : 0,
+                glow: w.glow ? this.theme.glow : 0, scale,
             };
             let buf = cachedText(w.w, w.h, s, opts);
             if (w.dimLead) buf = this._dimLead(w, s, opts, buf);

@@ -100,7 +100,43 @@ function blur(src, w, h, r, passes) {
 }
 
 function drawText(boxW, boxH, text, opts) {
-    return tint(mask(boxW, boxH, text, opts), boxW, boxH, opts);
+    let m = mask(boxW, boxH, text, opts);
+    if (opts.scale && opts.scale > 0 && opts.scale !== 1) m = scaleMask(m, boxW, boxH, opts.scale);
+    return tint(m, boxW, boxH, opts);
+}
+
+/**
+ * The mask drawn smaller or larger by `s` about the middle of its ink (M8 Cluster 1.3.0: the R8 style's rev numbers grow as
+ * the needle nears them, text "grow" in hud.js). Each pixel is the mean of four bilinear samples, so a smaller number keeps
+ * smooth edges; the box stays the same size.
+ */
+function scaleMask(m, w, h, s) {
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) {
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+            if (!m[row + x]) continue;
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+    }
+    if (x1 < 0) return m;
+    const cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2, inv = 1 / s, o = 0.25 * inv;
+    const at = (x, y) => {
+        if (x <= -1 || y <= -1 || x >= w || y >= h) return 0;
+        const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+        const px = (xx, yy) => (xx < 0 || yy < 0 || xx >= w || yy >= h ? 0 : m[yy * w + xx]);
+        return (px(xi, yi) * (1 - fx) + px(xi + 1, yi) * fx) * (1 - fy) + (px(xi, yi + 1) * (1 - fx) + px(xi + 1, yi + 1) * fx) * fy;
+    };
+    const out = Buffer.alloc(w * h, 0);
+    for (let y = 0; y < h; y++) {
+        const sy = cy + (y + 0.5 - cy) * inv - 0.5;
+        for (let x = 0; x < w; x++) {
+            const sx = cx + (x + 0.5 - cx) * inv - 0.5;
+            const v = (at(sx - o, sy - o) + at(sx + o, sy - o) + at(sx - o, sy + o) + at(sx + o, sy + o)) / 4;
+            if (v > 0.5) out[y * w + x] = Math.min(255, Math.round(v));
+        }
+    }
+    return out;
 }
 
 /** Colour a coverage mask (plus optional glow) into straight RGBA. opts: color, color2 (bottom, for a gradient), glow, font. */

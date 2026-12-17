@@ -57,15 +57,16 @@ Read the last line of the Settings tab on the M8 Cluster page. It says why nothi
 
 A second theme on the same page, dark and clean in the spirit of the R8's own sport view: one big round rev dial in
 the middle (big numbers on a grey scale, a red zone from 7,000 rpm, a tapered red needle with a soft glow, and a big
-gear with the speed and drive mode in its black centre), a rev-light ring round the centre that fills green up to
-4,000 rpm, yellow up to 5,500 and red above, tire pressures round a car seen from above on the left, now playing with a seek
-bar on the right (oil, coolant and boost when nothing plays), a slim bottom strip with the oil temperature, the time,
-the outside temperature and boost, and thin coolant and fuel bars at the sides. The shift lights flash the rim and the ring
+gear with the speed in its black centre), rev numbers that grow as the needle reaches them, a rev-light ring round
+the centre that fills green up to 4,000 rpm, yellow up to 5,500 and red above, tire pressures round a car seen from
+above on the left, now playing with a seek bar on the right (oil, coolant and boost when nothing plays), oil
+temperature and boost along the bottom just above BMW's own strip, and thin coolant and fuel bars at the sides. The shift lights flash the rim and the ring
 red. Pick **R8 style** on the M8 Cluster page, for one drive mode or all of them. It is an original design with its own
 dial drawing and typeface (Saira, SIL
 Open Font License 1.1), with no Audi badges, typeface or artwork.
 
 ## Defaults for this car
 
-Redline 7,000 rpm, shift lights from 3,000 rpm (flashing red, 4 times a second), 59 litre tank, US units, US Eastern time. The top is left clear; the Badge tab doesn't change it in this theme.
+Redline 7,000 rpm, shift lights from 3,000 rpm (flashing red, 4 times a second), 59 litre tank, US units, US Eastern time. The top is left clear; the Badge tab doesn't change it in this theme. BMW's drive mode words in its bottom strip are
+covered (setting "Hide BMW's drive mode words in the bottom strip"; switch it off if BMW draws a black box there).
 All of them are on the Settings tab.
