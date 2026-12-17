@@ -163,9 +163,9 @@
    "holeFeather": 24,
    "holeFoot": 1,
    "mark": [
-    914,
-    210,
-    1.15
+    907,
+    199,
+    1.6
    ]
   },
   {
@@ -408,26 +408,6 @@
     173
    ],
    "spacing": 0.5
-  },
-  {
-   "id": "mark_m",
-   "type": "text",
-   "z": 5,
-   "x": 980,
-   "y": 209,
-   "w": 40,
-   "h": 27,
-   "text": "M",
-   "font": "lx_m",
-   "color": [
-    236,
-    238,
-    242,
-    255
-   ],
-   "align": "left",
-   "rate": 2000,
-   "toggle": "!mapUp"
   },
   {
    "id": "speed_u",

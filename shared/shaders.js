@@ -5556,6 +5556,8 @@ float segd(vec2 p, vec2 a, vec2 b) {
     float h = clamp(dot(p - a, ba) / max(dot(ba, ba), 0.001), 0.0, 1.0);
     return length(p - a - ba * h);
 }
+// a point of the mark (units: 20 tall, slanted 8 over its height) in px from the mark's top-left, at scale S
+vec2 mk2(float x, float y, float S) { return vec2(x + 8.0 * (1.0 - y / 20.0), y) * S; }
 
 void main() {
     vec2 p = v_uv * u_size;
@@ -5575,25 +5577,28 @@ void main() {
     bool above = p.y < u_panels.w - 2.0;
     // the dial's soft shadow on the ground
     if (above) c *= 1.0 - 0.6 * (1.0 - smoothstep(R, R + 34.0, r));
-    if (r < R + 4.0 && above) {
+    if (r < R + 8.0 && above) {
         float rel = mod(degrees(atan(d.y, d.x)) - u_tachA.x + 720.0, 360.0);
         float f = rel / u_tachA.y;
         float on = step(f, 1.0);
-        // the middle: black, a hint of light from the top, in a thin grey ring
-        c = put(c, vec3(0.012, 0.012, 0.014) + vec3(0.03) * clamp(-d.y / Ri, 0.0, 1.0) * (1.0 - r / Ri), cov(r - Ri + 6.0));
-        c = put(c, mix(vec3(0.3, 0.31, 0.33), vec3(0.72, 0.73, 0.76), clamp(0.5 - d.y / Ri * 0.5, 0.0, 1.0)), cov(abs(r - Ri + 3.0) - 3.0));
-        c = put(c, vec3(0.02), cov(abs(r - Ri + 7.5) - 1.0));
-        // the rev lights: a ring just inside the middle's rim, lit along the scale up to the revs, green, then yellow, then
-        // red (a faint track where unlit); the shift light flashes it red with the rim
-        float rl = cov(abs(r - (Ri - 17.0)) - 4.0) * on;
-        float kr = f * u_tachA.z;  // thousands: green to 4, yellow to 5.5, red above
-        vec3 rcol = kr < 4.0 ? mix(vec3(0.1, 0.78, 0.25), vec3(0.45, 0.85, 0.15), kr / 4.0)
-                  : kr < 5.5 ? mix(vec3(0.95, 0.82, 0.1), vec3(1.0, 0.62, 0.05), (kr - 4.0) / 1.5)
-                  : vec3(0.95, 0.12, 0.08);
-        float litR = step(f, u_tachA.w) * step(0.004, u_tachA.w);
-        c = put(c, rcol * 0.16 + vec3(0.025), rl * (1.0 - litR));
-        c += rcol * exp(-abs(r - (Ri - 17.0)) / 6.0) * 0.25 * litR * on;
-        c = put(c, mix(rcol, vec3(1.0, 0.12, 0.08), u_shift.y), rl * litR);
+        // the needle's angle and frame (used by the middle's ring, which dips in for it, and by the needle itself)
+        float a = radians(u_tachA.x + u_tachA.y * u_tachA.w);
+        vec2 dir2 = vec2(cos(a), sin(a)), nrm = vec2(-dir2.y, dir2.x);
+        float nside = dot(d, nrm), fwd = dot(d, dir2);
+        float th = atan(d.y, d.x);
+        // the middle: black right out to the band, a hint of light from the top; its ring a polished metal band with crisp
+        // edges and light caught at two places round it (1.3.0, "digitally analog"), dipping in toward the middle where
+        // the needle meets it (the owner's photo), so the needle sits in a small dark notch and doesn't touch the ring
+        float dip = 7.0 * exp(-pow(nside / 6.5, 2.0)) * step(0.0, fwd);
+        float rd = r + dip;
+        c = put(c, vec3(0.012, 0.012, 0.014) + vec3(0.03) * clamp(-d.y / Ri, 0.0, 1.0) * (1.0 - r / Ri), cov(r - Ri));
+        float rt = clamp((rd - (Ri - 7.0)) / 6.0, 0.0, 1.0);
+        float spec = pow(abs(cos(th + 2.25)), 14.0) + 0.55 * pow(abs(cos(th - 0.6)), 22.0);
+        float prof = 0.62 + 0.5 * exp(-pow((rt - 0.3) / 0.16, 2.0)) - 0.3 * smoothstep(0.55, 1.0, rt);
+        vec3 chrome = vec3(0.36, 0.37, 0.4) * prof + vec3(0.6, 0.61, 0.64) * spec * prof;
+        c = put(c, chrome, cov(abs(rd - Ri + 4.0) - 3.0));
+        c = put(c, vec3(0.015), cov(abs(rd - Ri + 7.5) - 0.8));
+        c = put(c, vec3(0.03), cov(abs(rd - Ri + 0.6) - 0.6));
         // the band: grey, lighter outward and toward the top; the red zone; a dark rim with a fine light edge
         float band = cov(Ri - r) * cov(r - R);
         float tb = clamp((r - Ri) / (R - Ri), 0.0, 1.0);
@@ -5616,10 +5621,17 @@ void main() {
             bc = mix(bc, vec3(1.0, 0.08, 0.05), cov(abs(r - R + 29.0) - 2.2));
             c += vec3(0.9, 0.04, 0.03) * exp(-abs(r - R + 29.0) / 5.0) * 0.3 * band;
         }
+        // a fine brushed grain round the band and a soft sheen where the light catches it (top left), so it reads as metal
+        bc *= 1.0 + 0.03 * sin(r * 2.7) + 0.02 * sin(r * 6.1 + 1.3);
+        bc += vec3(0.07) * pow(max(cos(th + 2.25), 0.0), 5.0) * (1.0 - step(0.5, float(zoneOn)) * 0.7);
         if (on < 0.5) bc *= 0.6;
         c = put(c, bc, band);
-        c = put(c, vec3(0.03), cov(abs(r - R + 1.5) - 1.5));
-        c = put(c, vec3(0.62, 0.63, 0.66), cov(abs(r - R - 1.0) - 0.6));
+        // the outer bezel: a dark seam, then a polished metal ring with crisp edges and the same two catches of light
+        c = put(c, vec3(0.02), cov(abs(r - R + 1.0) - 1.0));
+        float bt = clamp((r - R) / 6.0, 0.0, 1.0);
+        float bprof = 0.55 + 0.6 * exp(-pow((bt - 0.35) / 0.18, 2.0)) - 0.3 * smoothstep(0.6, 1.0, bt);
+        c = put(c, (vec3(0.3, 0.31, 0.34) + vec3(0.65, 0.66, 0.7) * spec) * bprof, cov(abs(r - R - 3.0) - 3.0));
+        c = put(c, vec3(0.02), cov(abs(r - R - 6.5) - 0.7));
         // the shift light: the band's rim, round the whole scale, flashing red
         c = put(c, vec3(1.0, 0.12, 0.08), u_shift.y * on * cov(r - R + 1.0) * cov(R - 26.0 - r));
         // marks along the rim: every 100 short and fine, every 500 longer, every 1000 long and bold
@@ -5634,33 +5646,16 @@ void main() {
         c = put(c, vec3(0.95, 0.96, 0.97), cov(m1 - 1.6) * cov(abs(r - (R - 3.0 - m1in)) - m1in) * ok);
         c = put(c, mk * 0.9, cov(m5 - 1.0) * cov(abs(r - (R - 11.0)) - 8.0) * ok);
         c = put(c, mk * 0.75, cov(m0 - 0.55) * cov(abs(r - (R - 8.0)) - 5.0) * ok);
-        // the needle (1.3.0, after the owner's R8 photo): a red bar from the middle's ring out to the marks, and its base
-        // built into that ring: the ring's silver edge swells into a small rounded lip where the needle leaves it
-        float a = radians(u_tachA.x + u_tachA.y * u_tachA.w);
-        vec2 dir2 = vec2(cos(a), sin(a)), nrm = vec2(-dir2.y, dir2.x);
-        vec2 n0 = u_tach.xy + dir2 * (Ri + 5.0), n1 = u_tach.xy + dir2 * (R - 6.0);
-        float along = clamp((dot(d, dir2) - (Ri + 5.0)) / (R - Ri - 11.0), 0.0, 1.0);
-        // the base: the ring and a short lip on it, joined smoothly (a soft union), in the ring's own silver, drawn over
-        // the band's inner edge and under the needle
-        {
-            vec2 l0 = u_tach.xy + dir2 * (Ri - 3.0), l1 = u_tach.xy + dir2 * (Ri + 4.0);
-            float dr = abs(r - Ri + 3.0) - 3.0, dl = segd(p, l0, l1) - 7.5;
-            float hk = clamp(0.5 + 0.5 * (dl - dr) / 5.0, 0.0, 1.0);
-            float du = mix(dl, dr, hk) - 5.0 * hk * (1.0 - hk);
-            vec3 ring = mix(vec3(0.3, 0.31, 0.33), vec3(0.72, 0.73, 0.76), clamp(0.5 - d.y / Ri * 0.5, 0.0, 1.0));
-            ring = mix(ring, vec3(0.8, 0.81, 0.84), 0.35);   // a touch brighter than the ring, so it reads where the ring is dim
-            float lipOnly = step(Ri - 1.0, r) * step(0.0, dot(d, dir2));
-            c *= 1.0 - 0.35 * cov(segd(p - vec2(2.0, 3.0), l0, l1) - 8.5) * lipOnly;
-            c = put(c, ring * (1.0 + 0.12 * clamp(-dot(d, nrm) / 4.5, -1.0, 1.0)), cov(du) * lipOnly);
-        }
+        // the needle (1.3.0, after the owner's R8 photo): a red bar from the notch in the middle's ring out to the marks
+        vec2 n0 = u_tach.xy + dir2 * (Ri - 4.0), n1 = u_tach.xy + dir2 * (R - 6.0);
+        float along = clamp((fwd - (Ri - 4.0)) / (R - Ri - 2.0), 0.0, 1.0);
         // (the owner's close-up: a fuller bar in a darker red, a soft red glow round it, barely narrowing to the tip)
         float wdt = mix(5.4, 4.0, along);
         float nd = segd(p, n0, n1);
-        float side = dot(d, nrm);
         c *= 1.0 - 0.4 * cov(segd(p - vec2(2.0, 3.0), n0, n1) - wdt - 2.5);
-        c += vec3(0.75, 0.03, 0.03) * exp(-max(nd - wdt, 0.0) / 7.0) * 0.42 * smoothstep(0.0, 0.1, along);   // none over the base
+        c += vec3(0.75, 0.03, 0.03) * exp(-max(nd - wdt, 0.0) / 7.0) * 0.42 * smoothstep(0.0, 0.06, along);   // none in the notch
         c = put(c, vec3(0.7, 0.02, 0.03), cov(nd - wdt));
-        c = put(c, vec3(0.86, 0.08, 0.07), cov(abs(side) - wdt * 0.45) * cov(nd - wdt) * 0.6);
+        c = put(c, vec3(0.86, 0.08, 0.07), cov(abs(nside) - wdt * 0.45) * cov(nd - wdt) * 0.6);
     }
     // bars
     for (int i = 0; i < 8; i++) {
@@ -5707,15 +5702,40 @@ void main() {
         c = put(c, vec3(0.3, 0.305, 0.32), cov(segd(p, s.xy, s.zw) - 0.6));
     }
     // the M tricolour (1.3.0, in the dial's middle above the speed; an M text widget beside it): three slanted bars
+    // the M tricolour and an M in neon (1.3.0, the owner's reference): slim slanted stripes, light blue, dark blue and red,
+    // and a slim slanted M, each a glowing outline rather than filled
     if (u_mark.z > 0.0) {
-        vec2 m = (p - u_mark.xy) / u_mark.z;
-        if (m.y > -1.0 && m.y < 21.0 && m.x > -2.0 && m.x < 60.0) {
-            float lx = m.x - 7.0 * (1.0 - m.y / 20.0);
-            float i = floor(lx / 16.0);
-            float fx = lx - i * 16.0;
-            float inside = cov((max(abs(fx - 6.5) - 6.5, abs(m.y - 10.0) - 10.0)) * u_mark.z);
-            vec3 mc = i < 0.5 ? vec3(0.31, 0.71, 1.0) : (i < 1.5 ? vec3(0.17, 0.29, 0.78) : vec3(0.9, 0.13, 0.17));
-            if (i >= 0.0 && i <= 2.0) c = put(c, mc, inside);
+        float S = u_mark.z;
+        vec2 q = p - u_mark.xy;
+        if (q.x > -16.0 && q.x < 70.0 * S + 16.0 && q.y > -16.0 && q.y < 20.0 * S + 16.0) {
+            for (int k = 0; k < 4; k++) {
+                float dd = 1e5;
+                vec3 col = vec3(1.0);
+                if (k < 3) {
+                    float x0 = float(k) * 10.0;
+                    dd = min(dd, segd(q, mk2(x0, 0.0, S), mk2(x0 + 6.0, 0.0, S)));
+                    dd = min(dd, segd(q, mk2(x0 + 6.0, 0.0, S), mk2(x0 + 6.0, 20.0, S)));
+                    dd = min(dd, segd(q, mk2(x0 + 6.0, 20.0, S), mk2(x0, 20.0, S)));
+                    dd = min(dd, segd(q, mk2(x0, 20.0, S), mk2(x0, 0.0, S)));
+                    col = k == 0 ? vec3(0.3, 0.75, 1.0) : (k == 1 ? vec3(0.22, 0.36, 1.0) : vec3(1.0, 0.16, 0.22));
+                } else {
+                    float o = 36.0;
+                    dd = min(dd, segd(q, mk2(o + 0.0, 20.0, S), mk2(o + 0.0, 0.0, S)));
+                    dd = min(dd, segd(q, mk2(o + 0.0, 0.0, S), mk2(o + 5.0, 0.0, S)));
+                    dd = min(dd, segd(q, mk2(o + 5.0, 0.0, S), mk2(o + 11.0, 9.0, S)));
+                    dd = min(dd, segd(q, mk2(o + 11.0, 9.0, S), mk2(o + 17.0, 0.0, S)));
+                    dd = min(dd, segd(q, mk2(o + 17.0, 0.0, S), mk2(o + 22.0, 0.0, S)));
+                    dd = min(dd, segd(q, mk2(o + 22.0, 0.0, S), mk2(o + 22.0, 20.0, S)));
+                    dd = min(dd, segd(q, mk2(o + 22.0, 20.0, S), mk2(o + 17.5, 20.0, S)));
+                    dd = min(dd, segd(q, mk2(o + 17.5, 20.0, S), mk2(o + 17.5, 8.0, S)));
+                    dd = min(dd, segd(q, mk2(o + 17.5, 8.0, S), mk2(o + 11.0, 17.0, S)));
+                    dd = min(dd, segd(q, mk2(o + 11.0, 17.0, S), mk2(o + 4.5, 8.0, S)));
+                    dd = min(dd, segd(q, mk2(o + 4.5, 8.0, S), mk2(o + 4.5, 20.0, S)));
+                    dd = min(dd, segd(q, mk2(o + 4.5, 20.0, S), mk2(o + 0.0, 20.0, S)));
+                }
+                c += col * exp(-max(dd - 1.0, 0.0) / 4.5) * 0.6;
+                c = put(c, mix(col, vec3(1.0), k < 3 ? 0.3 : 0.75), cov(dd - 1.2));
+            }
         }
     }
     float alpha = 1.0;

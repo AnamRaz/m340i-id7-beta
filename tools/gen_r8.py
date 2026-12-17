@@ -31,8 +31,8 @@ DY = 44
 # growing over this many rpm either side
 GROW_SMALL, GROW_REACH = 0.72, 1000
 # the M tricolour's top-left and scale (before DY), in the black centre above the speed; the M beside it
-MARK_S = 1.15
-MARK_X, MARK_Y = CX - 46, CY - 130
+MARK_S = 1.6
+MARK_X, MARK_Y = CX - 53, CY - 141
 LX, RX = 344, 1576        # the side panels' middles
 PL, PR = 110, 1344        # the side panels' outer edges (466 wide)
 PW = 466
@@ -110,8 +110,7 @@ def main():
                   h=48, arc=[120, RI + 34, RI + 11], spacing=0.5))
     # the black centre: the M tricolour and an M on top (the dash draws the bars), the speed and its unit, the gear big
     # (no drive mode: BMW's strip has it)
-    W.append(text('mark_m', MARK_X + 52 * MARK_S + 6, MARK_Y + 20 * MARK_S - CELL['lx_m'] + 3, 40, 0, 'M', 'lx_m', WHITE,
-                  align='left', rate=2000, toggle=hide))
+    # (the M is drawn by the dash with the stripes, as neon outlines: 1.3.0)
     W.append(text('speed_u', CX - 80, CY - 32, 160, 0, '{{u:speed}}', 'lx_small', WHITE, rate=2000, toggle=hide))
     W.append(text('speed', CX - 150, CY - 62 - CELL['lx_speed'] / 2, 300, 0, '{{speed}}', 'lx_speed', WHITE, rate=45, own=True, conn=2, toggle=hide))
     W.append(text('gear', CX - 90, CY + 44 - CELL['lx_gear'] / 2, 180, 0, '{{gearnum}}', 'lx_gear', WHITE, rate=45, own=True, conn=2, toggle=hide,
