@@ -5589,10 +5589,11 @@ void main() {
         // the middle: black right out to the band, a hint of light from the top; its ring a polished metal band with crisp
         // edges and light caught at two places round it (1.3.0, "digitally analog"), with a squared slot where
         // the needle meets it (the owner's photo), so the needle sits in a small dark notch and doesn't touch the ring
-        // the middle's edge: a circle with a small squared slot cut into it where the needle points (flat sides, flat
+        // the middle's edge: a circle with a small slot cut into it where the needle points (straight sides, a flat
         // bottom, the needle on its centre line); the metal ring follows that edge, so it steps in round the slot
-        float hw = 9.0, dep = 6.0;
-        float dBox = rboxd(vec2(nside, fwd), vec2(0.0, Ri - 1.0 - dep + 30.0), vec2(hw, 30.0), 0.8);
+        // (1.3.0, the owner's ask: its sides slant a little, so it is a touch wider at the ring's edge than at its bottom)
+        float hw = 8.0, dep = 6.0, sl = 0.5, fb = Ri - 1.0 - dep;
+        float dBox = max((abs(nside) - hw - sl * max(fwd - fb, 0.0)) / sqrt(1.0 + sl * sl), fb - fwd);
         float dM = max(r - (Ri - 1.0), -dBox);
         c = put(c, vec3(0.012, 0.012, 0.014) + vec3(0.03) * clamp(-d.y / Ri, 0.0, 1.0) * (1.0 - r / Ri), cov(r - Ri));
         float rt = clamp(1.0 + dM / 6.0, 0.0, 1.0);
