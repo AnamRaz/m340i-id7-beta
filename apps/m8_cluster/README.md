@@ -53,6 +53,14 @@ Read the last line of the Settings tab on the M8 Cluster page. It says why nothi
 - **BC button** (the end of the left stalk): while music shows, each press flips the right side between now playing
   and the drive setup. BMW's own trip computer still steps to its next page underneath; an app can't stop that.
 
+## R8 style
+
+A second theme on the same page: one big round rev dial in the middle with the gear, the speed and the drive mode
+inside it and LEGGY in its open foot, tire pressures on the left, now playing with a seek bar on the right (oil,
+coolant and boost when nothing plays), and the oil temperature and fuel bars along the bottom. Pick **R8 style** on
+the M8 Cluster page, for one drive mode or all of them. It is an original design in the spirit of the R8's dial, with
+no Audi badges or artwork.
+
 ## Defaults for this car
 
 Redline 7,000 rpm, shift lights from 3,000 rpm (flashing red, 4 times a second), 59 litre tank, US units, US Eastern time. The top reads LEGGY in Metal Mania (SIL Open Font License 1.1); the Badge tab doesn't change it in this theme.

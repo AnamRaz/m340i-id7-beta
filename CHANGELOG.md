@@ -41,4 +41,8 @@
 - Shift lights come on from 3,000 rpm (new setting "Shift lights from", 3,000 to 7,000 rpm; before, they came on 300 rpm under
   the redline, 6,700 rpm) and flash: the rev blades go red and back 4 times a second, where
   they were solid red.
+- New second theme, **R8 style**: one big round rev dial in the middle (0 to 8, with the gear, the speed and the drive
+  mode inside it and LEGGY in its open foot), tire pressures on the left, now playing with a seek bar on the right (oil,
+  coolant and boost when nothing plays), oil temperature and fuel bars along the bottom. Pick it on the M8 Cluster page.
+  An original design in the spirit of the R8's dial, with no Audi badges or artwork.
 

@@ -3377,7 +3377,8 @@ class HudApp {
             c.uniform(ref, 'u_mapHole', mh[2] > 0 ? [mh[0] + mh[2] / 2, mh[1] + mh[3] / 2, mh[2] / 2, isNum(w.holeFoot) ? w.holeFoot : 0] : [0, 0, 0, 0]);
             c.uniform(ref, 'u_mapEdge', [isNum(w.holeFeather) ? w.holeFeather : 0, isNum(w.holeTop) ? w.holeTop - w.y : 0]);
             // the right panel: the G-meter, or the tyres with this car drawn in the middle ("car" [cx, cy, half w, half l])
-            const car = this.setting('rightPanel') === 'tyres' && w.car;
+            // "carAlways" (R8, M8 Cluster 1.3.0): the tyres' car whatever "rightPanel" says (that theme's tyres sit on the left)
+            const car = (w.carAlways || this.setting('rightPanel') === 'tyres') && w.car;
             c.uniform(ref, 'u_car', car ? [car[0] - w.x, car[1] - w.y, car[2], car[3]] : [0, 0, 0, 0]);
             const ln = [];
             // a line's optional 5th item is a toggle, as a widget's (the tyre / power panels' own rules)
@@ -4786,17 +4787,18 @@ class HudApp {
         } else if (w.type === 'cdash') {
             const T = w.tach, q = (v) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000;
             const rpm = this._raw('rpm');
-            const bars = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const b = this._barsOf(w)[i]; return b && (!b.toggle || this._toggleOn(b.toggle)) ? b : null; });
+            // a bar's "showWhen" (R8's song seek bar: "media&!bcAlt"): gone, track and all, while it doesn't hold
+            const bars = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const b = this._barsOf(w)[i]; return b && (!b.toggle || this._toggleOn(b.toggle)) && (!b.showWhen || this._shownNow(b)) ? b : null; });
             const bv = bars.map((b) => { const v = b && b.signal ? this._raw(b.signal) : null; return isNum(v) ? q((v - b.min) / (b.max - b.min)) : 0; });
             const rv = isNum(rpm) ? q(rpm / (T[6] * 1000)) : 0;
             // the tyre panel's tyres: 0 no reading, 1 fine, 2 low (under "tyreLow" psi, 33, as shown: rounded)
             const low = isNum(w.tyreLow) ? w.tyreLow : 33;
-            const ts = this.setting('rightPanel') === 'tyres' && w.car ? ['FL', 'FR', 'RL', 'RR'].map((k) => {
+            const ts = (w.carAlways || this.setting('rightPanel') === 'tyres') && w.car ? ['FL', 'FR', 'RL', 'RR'].map((k) => {
                 const v = this._tyre('p', k);
                 return isNum(v) ? (Math.round(v * 14.5038) < low ? 2 : 1) : 0;
             }) : [0, 0, 0, 0];
             const sh = this._shiftNow(now);
-            const key = [].concat(bv, ts).join('|');
+            const key = [].concat(bv, ts, bars.map((b) => (b ? 1 : 0))).join('|');
             if (!force && key === x.last) return;
             x.last = key;
             x.lastShift = sh.join(','); x.c.uniform(x.ref, 'u_shift', sh);
