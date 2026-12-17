@@ -5603,15 +5603,35 @@ void main() {
         c = put(c, mk, cov(m1 - 1.5) * cov(abs(r - (R - 16.0)) - 13.0) * ok);
         c = put(c, mk * 0.9, cov(m5 - 1.0) * cov(abs(r - (R - 11.0)) - 8.0) * ok);
         c = put(c, mk * 0.75, cov(m0 - 0.55) * cov(abs(r - (R - 8.0)) - 5.0) * ok);
-        // the needle: a slim red blade from the middle's ring to the rim, a soft shadow beside it
+        // the needle: a red blade tapering from the middle's ring to the rim, a soft red glow round it, a lit trail on the
+        // scale's rim behind it, a dark metal cap where it starts
         float a = radians(u_tachA.x + u_tachA.y * u_tachA.w);
-        vec2 dir2 = vec2(cos(a), sin(a));
+        vec2 dir2 = vec2(cos(a), sin(a)), nrm = vec2(-dir2.y, dir2.x);
         vec2 n0 = u_tach.xy + dir2 * (Ri - 2.0), n1 = u_tach.xy + dir2 * (R - 3.0);
-        float along = clamp((dot(d, dir2) - Ri) / (R - Ri), 0.0, 1.0);
-        float wdt = mix(3.2, 2.0, along);
-        c *= 1.0 - 0.35 * cov(segd(p - vec2(3.0, 4.0), n0, n1) - wdt - 3.0);
-        c = put(c, vec3(0.95, 0.2, 0.1), cov(segd(p, n0, n1) - wdt));
-        c = put(c, vec3(1.0, 0.78, 0.7), cov(segd(p, n0, n1) - 0.6) * 0.85);
+        float along = clamp((dot(d, dir2) - (Ri - 2.0)) / (R - Ri - 1.0), 0.0, 1.0);
+        float wdt = mix(10.0, 2.4, along);
+        float nd = segd(p, n0, n1);
+        float side = dot(d, nrm);
+        float lit = step(0.004, u_tachA.w);
+        // the trail: the rim lit red behind the needle, fading over 30 degrees
+        float behind = (f * u_tachA.y) - (u_tachA.w * u_tachA.y);
+        float tr = pow(1.0 - clamp(-behind / 50.0, 0.0, 1.0), 1.5) * step(behind, 0.0) * on;
+        c = put(c, vec3(1.0, 0.16, 0.08), lit * tr * 0.8 * cov(r - R + 1.0) * cov(R - 44.0 - r) * smoothstep(R - 44.0, R - 6.0, r));
+        c *= 1.0 - 0.4 * cov(segd(p - vec2(3.0, 5.0), n0, n1) - wdt - 3.0);
+        c += vec3(0.95, 0.1, 0.05) * exp(-max(nd - wdt, 0.0) / 9.0) * 0.6 * (0.5 + 0.5 * along);
+        vec3 blade = mix(vec3(0.78, 0.06, 0.04), vec3(1.0, 0.3, 0.12), along);
+        blade = mix(blade, blade * 0.7, step(0.0, side));          // a lit half and a darker half: a ridged blade
+        c = put(c, blade, cov(nd - wdt));
+        c = put(c, vec3(1.0, 0.82, 0.72), cov(abs(side) - 0.55) * cov(nd - wdt) * (0.35 + 0.6 * along));
+        // the cap: dark metal, lighter at the top, a fine light rim and a red-lit edge toward the blade
+        vec2 hp = p - (u_tach.xy + dir2 * (Ri - 4.0));
+        float hr = length(hp);
+        vec3 cap = mix(vec3(0.2, 0.205, 0.215), vec3(0.06, 0.062, 0.068), clamp(hp.y / 12.0 * 0.5 + 0.5, 0.0, 1.0));
+        c *= 1.0 - 0.5 * cov(length(hp - vec2(2.0, 3.0)) - 17.0);
+        c = put(c, cap, cov(hr - 15.0));
+        c = put(c, vec3(0.55, 0.56, 0.6), cov(abs(hr - 14.5) - 0.8) * (0.5 + 0.5 * clamp(-hp.y / 15.0, 0.0, 1.0)));
+        c = put(c, vec3(0.32, 0.33, 0.36), cov(abs(hr - 6.0) - 0.6) * 0.8);
+        c = put(c, vec3(0.95, 0.18, 0.08), cov(hr - 2.5) * 0.9);
     }
     // bars
     for (int i = 0; i < 8; i++) {

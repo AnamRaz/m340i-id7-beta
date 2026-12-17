@@ -35,8 +35,12 @@ RED = [228, 38, 30, 255]
 GREEN = [104, 214, 96, 255]
 
 
-# the lx_* fonts' cell heights (tools/bake_fonts.py prints them): a text box is as tall as its font's cell
-CELL = {'lx_num': 72, 'lx_speed': 92, 'lx_gear': 58, 'lx_head': 41, 'lx_small': 29, 'lx_val': 32, 'lx_unit': 29}
+# the lx_* fonts' cell heights, read from the baked fonts: a text box is as tall as its font's cell
+FONTS = os.path.join(os.path.dirname(__file__), '..', 'apps', 'm8_cluster', 'hud', 'fonts')
+CELL = {}
+for _f in ('lx_num', 'lx_speed', 'lx_gear', 'lx_head', 'lx_small', 'lx_val', 'lx_unit'):
+    with open(os.path.join(FONTS, _f + '.json')) as _fh:
+        CELL[_f] = json.load(_fh)['cellHeight']
 
 
 def text(id_, x, y, w, h, t, font, color=WHITE, align='center', **kw):
@@ -83,14 +87,14 @@ def main():
     for k in range(THOUS + 1):
         a = math.radians(START + SWEEP * k / THOUS)
         x, y = CX + NUM_R * math.cos(a), CY + NUM_R * math.sin(a)
-        W.append(text('rpm%d' % k, x - 48, y - 36, 96, 72, str(k), 'lx_num', WHITE, rate=2000))
+        W.append(text('rpm%d' % k, x - 56, y - CELL['lx_num'] / 2, 112, 0, str(k), 'lx_num', WHITE, rate=2000))
 
     # the black centre: the scale's note, the unit, the speed big, the gear, the drive mode in red
     hide = '!mapUp'
     W.append(text('rpm_u', CX - 100, CY - RI + 22, 200, 27, 'RPM x 1000', 'lx_small', DIM, rate=2000, toggle=hide))
     W.append(text('speed_u', CX - 80, CY - 92, 160, 27, '{{u:speed}}', 'lx_small', WHITE, rate=2000, toggle=hide))
-    W.append(text('speed', CX - 150, CY - 66, 300, 85, '{{speed}}', 'lx_speed', WHITE, rate=45, own=True, conn=2, toggle=hide))
-    W.append(text('gear', CX - 70, CY + 30, 140, 56, '{{gearnum}}', 'lx_gear', WHITE, rate=45, own=True, conn=2, toggle=hide))
+    W.append(text('speed', CX - 150, CY - 20 - CELL['lx_speed'] / 2, 300, 0, '{{speed}}', 'lx_speed', WHITE, rate=45, own=True, conn=2, toggle=hide))
+    W.append(text('gear', CX - 70, CY + 60 - CELL['lx_gear'] / 2, 140, 0, '{{gearnum}}', 'lx_gear', WHITE, rate=45, own=True, conn=2, toggle=hide))
     W.append(text('mode', CX - 120, CY + 94, 240, 27, '{{mode}}', 'lx_small', RED, toggle=hide))
     # map view: the map fills the centre; the speed and the gear sit in its dark foot
     W.append(text('speed_m', CX - 150, CY + RI - 80, 160, 56, '{{speed}}', 'lx_gear', WHITE, align='right', rate=45,
