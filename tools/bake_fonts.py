@@ -271,6 +271,14 @@ M8_FONTS = [
     ('m_np_small', 'Barlow-Medium.ttf', 22, ASCII),          # now playing: the artist and the times
     # the top badge, LEGGY (M8 Cluster 1.2.0): Metal Mania, a free heavy-metal style face (OFL), spaced out by the widget
     ('m_leggy', 'MetalMania-Regular.ttf', 60, 'LEGY'),
+    # R8 style (M8 Cluster 1.2.0): Outfit upright for the dial's big numbers, the speed and the gear; Barlow for the small print
+    ('lx_num', 'Outfit[wght].ttf', 96, DIGITS, 0, [650]),
+    ('lx_speed', 'Outfit[wght].ttf', 112, DIGITS + '-', 0, [600]),
+    ('lx_gear', 'Outfit[wght].ttf', 70, DIGITS + 'PRNDSM-', 0, [600]),
+    ('lx_head', 'Barlow-Medium.ttf', 32, ASCII),
+    ('lx_small', 'Barlow-Medium.ttf', 22, ASCII),
+    ('lx_val', 'BarlowSemiCondensed-Medium.ttf', 36, DIGITS + '.-:'),
+    ('lx_unit', 'Barlow-Medium.ttf', 24, LOWER + UPPER + '°/%.'),
 ]
 FONTS = {'idrive_hud_widgets': HUD_FONTS, 'cluster_themes': CLUSTER_FONTS, 'm8_cluster': M8_FONTS}
 PAD = 2
