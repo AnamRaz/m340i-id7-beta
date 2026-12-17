@@ -8,7 +8,7 @@ numbers, a red zone and a slim red needle), the tire pressures round a car seen 
 playing with a seek bar on the right (the engine readouts while nothing plays or after the BC button), a
 slim bottom strip with the oil temperature, the time and the outside temperature, and thin upright bars for
 the coolant (left) and the fuel (right). It is drawn by its own shader (lxdash, fed as the Apex dash, cdash),
-in Titillium Web (SIL OFL 1.1); no maker's logo, badge or artwork.
+in Saira (SIL OFL 1.1); no maker's logo, badge or artwork.
 
     python3 tools/gen_r8.py
 """
@@ -87,25 +87,25 @@ def main():
     for k in range(THOUS + 1):
         a = math.radians(START + SWEEP * k / THOUS)
         x, y = CX + NUM_R * math.cos(a), CY + NUM_R * math.sin(a)
-        W.append(text('rpm%d' % k, x - 56, y - CELL['lx_num'] / 2, 112, 0, str(k), 'lx_num', WHITE, rate=2000))
+        W.append(text('rpm%d' % k, x - 48, y - CELL['lx_num'] / 2, 96, 0, str(k), 'lx_num', WHITE, rate=2000))
 
-    # the black centre: the scale's note, the unit, the speed big, the gear, the drive mode in red
+    # the black centre: the scale's note, the speed and its unit, the gear big, the drive mode in red
     hide = '!mapUp'
-    W.append(text('rpm_u', CX - 100, CY - RI + 22, 200, 27, 'RPM x 1000', 'lx_small', DIM, rate=2000, toggle=hide))
-    W.append(text('speed_u', CX - 80, CY - 92, 160, 27, '{{u:speed}}', 'lx_small', WHITE, rate=2000, toggle=hide))
-    W.append(text('speed', CX - 150, CY - 20 - CELL['lx_speed'] / 2, 300, 0, '{{speed}}', 'lx_speed', WHITE, rate=45, own=True, conn=2, toggle=hide))
-    W.append(text('gear', CX - 70, CY + 60 - CELL['lx_gear'] / 2, 140, 0, '{{gearnum}}', 'lx_gear', WHITE, rate=45, own=True, conn=2, toggle=hide))
-    W.append(text('mode', CX - 120, CY + 94, 240, 27, '{{mode}}', 'lx_small', RED, toggle=hide))
+    W.append(text('rpm_u', CX - 100, CY + 114, 200, 0, 'RPM x 1000', 'lx_small', DIM, rate=2000, toggle=hide))
+    W.append(text('speed_u', CX - 80, CY - 44, 160, 0, '{{u:speed}}', 'lx_small', WHITE, rate=2000, toggle=hide))
+    W.append(text('speed', CX - 150, CY - 74 - CELL['lx_speed'] / 2, 300, 0, '{{speed}}', 'lx_speed', WHITE, rate=45, own=True, conn=2, toggle=hide))
+    W.append(text('gear', CX - 90, CY + 30 - CELL['lx_gear'] / 2, 180, 0, '{{gearnum}}', 'lx_gear', WHITE, rate=45, own=True, conn=2, toggle=hide))
+    W.append(text('mode', CX - 120, CY + 84, 240, 0, '{{mode}}', 'lx_small', RED, toggle=hide))
     # map view: the map fills the centre; the speed and the gear sit in its dark foot
-    W.append(text('speed_m', CX - 150, CY + RI - 80, 160, 56, '{{speed}}', 'lx_gear', WHITE, align='right', rate=45,
+    W.append(text('speed_m', CX - 150, CY + RI - 80, 160, 56, '{{speed}}', 'lx_speed', WHITE, align='right', rate=45,
                   own=True, conn=2, toggle='mapUp'))
-    W.append(text('gear_mp', CX + 30, CY + RI - 80, 90, 56, '{{gearnum}}', 'lx_gear', RED, align='left', rate=45,
+    W.append(text('gear_mp', CX + 30, CY + RI - 80, 90, 56, '{{gearnum}}', 'lx_speed', RED, align='left', rate=45,
                   own=True, conn=2, toggle='mapUp'))
 
     # the header: range on the right, as the photo's fuel readout
-    W.append(icon('range_i', 'fuel', 1492, 20, 30, 30, DIM, conn=1))
-    W.append(text('range', 1532, 18, 70, 36, '{{range}}', 'lx_head', WHITE, align='left', rate=1000))
-    W.append(text('range_u', 1600, 24, 50, 29, '{{u:distLc}}', 'lx_unit', DIM, align='left', rate=2000))
+    W.append(icon('range_i', 'fuel', 1480, 20, 30, 30, DIM, conn=1))
+    W.append(text('range', 1520, 18, 84, 0, '{{range}}', 'lx_head', WHITE, align='right', rate=1000))
+    W.append(text('range_u', 1610, 24, 50, 0, '{{u:distLc}}', 'lx_unit', DIM, align='left', rate=2000))
 
     # left: the tire pressures round the car seen from above
     W.append(text('tyre_head', PL, 136, PW, 41, 'Tire pressure', 'lx_head', WHITE, rate=2000))

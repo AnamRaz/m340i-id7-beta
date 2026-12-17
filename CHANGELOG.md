@@ -42,10 +42,11 @@
   the redline, 6,700 rpm) and flash: the rev blades go red and back 4 times a second, where
   they were solid red.
 - New second theme, **R8 style**, dark and clean in the spirit of the R8's own sport view: one big round rev dial in
-  the middle (0 to 8 in big numbers on a grey scale, a red zone from 7,000, a slim red needle, the speed, the gear and
-  the drive mode in its black centre), tire pressures round a car seen from above on the left, now playing with a
+  the middle (0 to 8 in big numbers on a grey scale, a red zone from 7,000, a tapered red needle with a soft glow and
+  a dark metal cap, and a big gear with the speed and drive mode in its black centre), a rev-light ring round the
+  centre that fills green to 4,000 rpm, yellow to 5,500 and red above, with the flashing shift light on top, tire pressures round a car seen from above on the left, now playing with a
   seek bar on the right (oil, coolant and boost when nothing plays), a slim bottom strip with oil temperature, the
   time, the outside temperature and boost, and thin coolant and fuel bars at the sides. Pick it on the M8 Cluster
-  page. An original design with its own dial drawing and typeface (Titillium Web, SIL Open Font License 1.1),
+  page. An original design with its own dial drawing and typeface (Saira, SIL Open Font License 1.1),
   with no Audi badges, typeface or artwork.
 

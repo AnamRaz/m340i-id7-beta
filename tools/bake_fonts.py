@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bake the HUD's bitmap font atlases from the TTFs in tools/fonts-src/ (Barlow, Michroma, Orbitron, DSEG7, Outfit, Titillium Web).
+"""Bake the HUD's bitmap font atlases from the TTFs in tools/fonts-src/ (Barlow, Michroma, Orbitron, DSEG7, Outfit, Saira).
 
     UV_CACHE_DIR=... uv run --no-project --with pillow python tools/bake_fonts.py [app_id ...]
 
@@ -271,15 +271,15 @@ M8_FONTS = [
     ('m_np_small', 'Barlow-Medium.ttf', 22, ASCII),          # now playing: the artist and the times
     # the top badge, LEGGY (M8 Cluster 1.2.0): Metal Mania, a free heavy-metal style face (OFL), spaced out by the widget
     ('m_leggy', 'MetalMania-Regular.ttf', 60, 'LEGY'),
-    # R8 style (M8 Cluster 1.2.0): Titillium Web (SIL OFL 1.1), SemiBold for the dial's big numbers, Regular for the
-    # speed, the gear and the readouts, Light for the headings and the units
-    ('lx_num', 'TitilliumWeb-SemiBold.ttf', 100, DIGITS),
-    ('lx_speed', 'TitilliumWeb-Regular.ttf', 128, DIGITS + '-'),
-    ('lx_gear', 'TitilliumWeb-Regular.ttf', 76, DIGITS + 'PRNDSM-'),
-    ('lx_head', 'TitilliumWeb-Light.ttf', 36, ASCII),
-    ('lx_small', 'TitilliumWeb-Regular.ttf', 24, ASCII),
-    ('lx_val', 'TitilliumWeb-Regular.ttf', 38, DIGITS + '.-:'),
-    ('lx_unit', 'TitilliumWeb-Light.ttf', 26, LOWER + UPPER + '°/%.'),
+    # R8 style (M8 Cluster 1.2.0): Saira (SIL OFL 1.1), a little wide; SemiBold for the dial's big numbers, Medium for the
+    # gear (big), the speed (smaller) and the readouts, Regular for the headings and the units. Axes: [weight, width]
+    ('lx_num', 'Saira[wdth,wght].ttf', 96, DIGITS, 0, [600, 112]),
+    ('lx_speed', 'Saira[wdth,wght].ttf', 72, DIGITS + 'PRNDSM-', 0, [500, 112]),
+    ('lx_gear', 'Saira[wdth,wght].ttf', 132, DIGITS + 'PRNDSM-', 0, [500, 112]),
+    ('lx_head', 'Saira[wdth,wght].ttf', 34, ASCII, 0, [400, 105]),
+    ('lx_small', 'Saira[wdth,wght].ttf', 23, ASCII, 0, [500, 105]),
+    ('lx_val', 'Saira[wdth,wght].ttf', 36, DIGITS + '.-:', 0, [500, 105]),
+    ('lx_unit', 'Saira[wdth,wght].ttf', 24, LOWER + UPPER + '°/%.', 0, [400, 105]),
 ]
 FONTS = {'idrive_hud_widgets': HUD_FONTS, 'cluster_themes': CLUSTER_FONTS, 'm8_cluster': M8_FONTS}
 PAD = 2

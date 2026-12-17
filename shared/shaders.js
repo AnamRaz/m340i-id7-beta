@@ -5582,6 +5582,17 @@ void main() {
         c = put(c, vec3(0.012, 0.012, 0.014) + vec3(0.03) * clamp(-d.y / Ri, 0.0, 1.0) * (1.0 - r / Ri), cov(r - Ri + 6.0));
         c = put(c, mix(vec3(0.3, 0.31, 0.33), vec3(0.72, 0.73, 0.76), clamp(0.5 - d.y / Ri * 0.5, 0.0, 1.0)), cov(abs(r - Ri + 3.0) - 3.0));
         c = put(c, vec3(0.02), cov(abs(r - Ri + 7.5) - 1.0));
+        // the rev lights: a ring just inside the middle's rim, lit along the scale up to the revs, green, then yellow, then
+        // red (a faint track where unlit); the shift light flashes it red with the rim
+        float rl = cov(abs(r - (Ri - 17.0)) - 4.0) * on;
+        float kr = f * u_tachA.z;  // thousands: green to 4, yellow to 5.5, red above
+        vec3 rcol = kr < 4.0 ? mix(vec3(0.1, 0.78, 0.25), vec3(0.45, 0.85, 0.15), kr / 4.0)
+                  : kr < 5.5 ? mix(vec3(0.95, 0.82, 0.1), vec3(1.0, 0.62, 0.05), (kr - 4.0) / 1.5)
+                  : vec3(0.95, 0.12, 0.08);
+        float litR = step(f, u_tachA.w) * step(0.004, u_tachA.w);
+        c = put(c, rcol * 0.16 + vec3(0.025), rl * (1.0 - litR));
+        c += rcol * exp(-abs(r - (Ri - 17.0)) / 6.0) * 0.25 * litR * on;
+        c = put(c, mix(rcol, vec3(1.0, 0.12, 0.08), u_shift.y), rl * litR);
         // the band: grey, lighter outward and toward the top; the red zone; a dark rim with a fine light edge
         float band = cov(Ri - r) * cov(r - R);
         float tb = clamp((r - Ri) / (R - Ri), 0.0, 1.0);
