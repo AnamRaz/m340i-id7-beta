@@ -36,8 +36,9 @@
   empty bottom corners and drawn about 18% bigger.
 - No thin grey borders round the tire pressure block and now playing.
 - Now playing shows a seek bar (white up to the song's place, with a dot) in place of the time played and left.
-- The top reads LEGGY, spaced out, in Metal Mania, a free heavy-metal style typeface (SIL Open Font License 1.1, see
-  NOTICE), in place of the M stripes and the model badge. The Badge tab no longer changes the top of this theme.
+- The top is left clear, with no M stripes or model badge. The Badge tab no longer changes the top of this theme.
+- Now playing (and the drive setup rows) sit a little further right and higher, in the empty space above the oil
+  dial, and the tire pressures (or the four readouts) a little further left and higher, to match.
 - Shift lights come on from 3,000 rpm (new setting "Shift lights from", 3,000 to 7,000 rpm; before, they came on 300 rpm under
   the redline, 6,700 rpm) and flash: the rev blades go red and back 4 times a second, where
   they were solid red.

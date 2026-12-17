@@ -3,7 +3,7 @@
 Redraws the G20 M340i's instrument cluster in an M8-style layout: two glass rev blades (0 to 7,000 rpm), the gear
 in the middle with the speed under it, tire pressures and temperatures on the left (or boost, coolant, oil and
 intake), now playing (with a seek bar) or the drive mode rows on the right, fuel and oil temperature dials in the bottom corners,
-LEGGY at the top, and BMW's own bottom bar left showing.
+a clear top, and BMW's own bottom bar left showing.
 
 It is a modified copy of bimmer-lab's Cluster Themes 0.37.9 (MIT, see NOTICE). It only reads signals; it never
 writes to the car's modules. It draws through cluster-render, and BMW's warnings take the cluster back while they show.
@@ -67,5 +67,5 @@ Open Font License 1.1), with no Audi badges, typeface or artwork.
 
 ## Defaults for this car
 
-Redline 7,000 rpm, shift lights from 3,000 rpm (flashing red, 4 times a second), 59 litre tank, US units, US Eastern time. The top reads LEGGY in Metal Mania (SIL Open Font License 1.1); the Badge tab doesn't change it in this theme.
+Redline 7,000 rpm, shift lights from 3,000 rpm (flashing red, 4 times a second), 59 litre tank, US units, US Eastern time. The top is left clear; the Badge tab doesn't change it in this theme.
 All of them are on the Settings tab.

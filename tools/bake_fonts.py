@@ -269,8 +269,6 @@ M8_FONTS = [
      {'3': M8_THREE}, {'0': [(0.18, 0.22, 0.27, 0.78), (0.73, 0.22, 0.82, 0.78)]}),   # the fuel and oil dials' numbers, as the speed
     ('m_np_title', 'Saira-SemiBold.woff', 28, ASCII),        # now playing: the song (any printable ASCII, hud.js mediaText)
     ('m_np_small', 'Barlow-Medium.ttf', 22, ASCII),          # now playing: the artist and the times
-    # the top badge, LEGGY (M8 Cluster 1.2.0): Metal Mania, a free heavy-metal style face (OFL), spaced out by the widget
-    ('m_leggy', 'MetalMania-Regular.ttf', 60, 'LEGY'),
     # R8 style (M8 Cluster 1.2.0): Saira (SIL OFL 1.1), a little wide; SemiBold for the dial's big numbers, Medium for the
     # gear (big), the speed (smaller) and the readouts, Regular for the headings and the units. Axes: [weight, width]
     ('lx_num', 'Saira[wdth,wght].ttf', 96, DIGITS, 0, [600, 112]),
