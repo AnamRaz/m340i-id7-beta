@@ -619,9 +619,8 @@ vec4 gauge(vec2 p, vec4 g, float zones, vec4 c) {
     else s = sRun + R * acos(clamp(dot(normalize(rel), vec2(0.0, 1.0)), -1.0, 1.0));
     float u = clamp(s / sTot, 0.0, 1.0);
     // the scale's ends a little in from the cuts
-    // the scale bends as the car's does: half sits 70% of the way up the glass, so 1/2 and 210 F come midway between the end
-    // labels, up the side above the corner (M8 Cluster 1.3.0; 60% put them down by the corner)
-    float u0 = 0.04, um = 0.70, u1 = 0.97;
+    // the scale bends as the car's does: half sits 60% of the way up the glass (M8 Cluster 1.3.0 shows no 1/2 or 210 F label there)
+    float u0 = 0.04, um = 0.6, u1 = 0.97;
     float uv = v < 0.5 ? mix(u0, um, v * 2.0) : mix(um, u1, v * 2.0 - 1.0);
     // the chrome line outside the glass
     float lineA = cov((abs(dOut + 4.0) - 0.9) * k) * cov(-min(q.y + 22.0, endBot) * k - 2.0 * k + 1.0);   // a little past the glass's top, as on the car

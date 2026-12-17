@@ -801,18 +801,6 @@
       "align": "center"
     },
     {
-      "id": "b_mid",
-      "type": "text",
-      "z": 5,
-      "x": 137,
-      "y": 514,
-      "w": 74,
-      "h": 28,
-      "text": "1/2",
-      "font": "m_gl",
-      "color": "fg"
-    },
-    {
       "id": "b_lo",
       "type": "text",
       "z": 5,
@@ -1656,20 +1644,6 @@
       "w": 103,
       "h": 28,
       "text": "{{temp:150}}",
-      "font": "m_gl",
-      "color": "fg",
-      "align": "right",
-      "conn": 1
-    },
-    {
-      "id": "o_mid",
-      "type": "text",
-      "z": 5,
-      "x": 1680,
-      "y": 514,
-      "w": 103,
-      "h": 28,
-      "text": "{{temp:100}}",
       "font": "m_gl",
       "color": "fg",
       "align": "right",

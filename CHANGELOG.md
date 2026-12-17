@@ -55,8 +55,7 @@
 
 ## M8 Cluster 1.3.0 (Dec 17, 2026)
 
-- M8 style: the half marks on the fuel and oil dials (1/2 and 210 °F) sit midway between the end labels, up the side
-  of the glass, where they sat low near the corner.
+- M8 style: no 1/2 or 210 °F label on the fuel and oil dials, to keep them clean; the end labels and the marks stay.
 - BMW's drive mode words (such as SPORT INDIVIDUAL) beside the gear letter in its bottom strip are covered, in both
   styles. BMW draws them, not the theme, so the cover is a black patch over the words only; the gear letter stays
   BMW's. New setting "Hide BMW's drive mode words in the bottom strip" (on). If BMW shows a black box in its strip
