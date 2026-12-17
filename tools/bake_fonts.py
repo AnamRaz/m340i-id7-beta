@@ -278,6 +278,8 @@ M8_FONTS = [
     ('lx_small', 'Saira[wdth,wght].ttf', 23, ASCII, 0, [500, 105]),
     ('lx_val', 'Saira[wdth,wght].ttf', 36, DIGITS + '.-:', 0, [500, 105]),
     ('lx_unit', 'Saira[wdth,wght].ttf', 24, LOWER + UPPER + '°/%.', 0, [400, 105]),
+    ('lx_tiny', 'Saira[wdth,wght].ttf', 17, UPPER + LOWER + DIGITS + ' /', 0, [500, 105]),   # 1.3.0: the dial's curved 1/min x 1000
+    ('lx_m', 'Saira-Italic[wdth,wght].ttf', 32, 'M', 0, [700, 100]),   # 1.3.0: the M beside the tricolour in the dial's middle
 ]
 FONTS = {'idrive_hud_widgets': HUD_FONTS, 'cluster_themes': CLUSTER_FONTS, 'm8_cluster': M8_FONTS}
 PAD = 2

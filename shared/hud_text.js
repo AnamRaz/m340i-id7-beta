@@ -100,7 +100,43 @@ function blur(src, w, h, r, passes) {
 }
 
 function drawText(boxW, boxH, text, opts) {
-    return tint(mask(boxW, boxH, text, opts), boxW, boxH, opts);
+    let m = mask(boxW, boxH, text, opts);
+    if (opts.scale && opts.scale > 0 && opts.scale !== 1) m = scaleMask(m, boxW, boxH, opts.scale);
+    return tint(m, boxW, boxH, opts);
+}
+
+/**
+ * The mask drawn smaller or larger by `s` about the middle of its ink (M8 Cluster 1.3.0: the R8 style's rev numbers grow as
+ * the needle nears them, text "grow" in hud.js). Each pixel is the mean of four bilinear samples, so a smaller number keeps
+ * smooth edges; the box stays the same size.
+ */
+function scaleMask(m, w, h, s) {
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) {
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+            if (!m[row + x]) continue;
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+    }
+    if (x1 < 0) return m;
+    const cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2, inv = 1 / s, o = 0.25 * inv;
+    const at = (x, y) => {
+        if (x <= -1 || y <= -1 || x >= w || y >= h) return 0;
+        const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+        const px = (xx, yy) => (xx < 0 || yy < 0 || xx >= w || yy >= h ? 0 : m[yy * w + xx]);
+        return (px(xi, yi) * (1 - fx) + px(xi + 1, yi) * fx) * (1 - fy) + (px(xi, yi + 1) * (1 - fx) + px(xi + 1, yi + 1) * fx) * fy;
+    };
+    const out = Buffer.alloc(w * h, 0);
+    for (let y = 0; y < h; y++) {
+        const sy = cy + (y + 0.5 - cy) * inv - 0.5;
+        for (let x = 0; x < w; x++) {
+            const sx = cx + (x + 0.5 - cx) * inv - 0.5;
+            const v = (at(sx - o, sy - o) + at(sx + o, sy - o) + at(sx - o, sy + o) + at(sx + o, sy + o)) / 4;
+            if (v > 0.5) out[y * w + x] = Math.min(255, Math.round(v));
+        }
+    }
+    return out;
 }
 
 /** Colour a coverage mask (plus optional glow) into straight RGBA. opts: color, color2 (bottom, for a gradient), glow, font. */
@@ -131,4 +167,41 @@ function tint(m, boxW, boxH, opts) {
     return out;
 }
 
-module.exports = { drawText, mask, tint, measure, loadFont };
+/**
+ * The text laid along a circle's top (M8 Cluster 1.3.0: the R8 style's "1/min x 1000" curved round the dial's middle):
+ * arc [cx, cy, r] in box px, the baseline on the circle, centred at the top, each glyph turned to follow it (tops outward).
+ * Drawn once (a still label), with bilinear samples from the font's atlas.
+ */
+function arcMask(boxW, boxH, text, opts) {
+    const font = loadFont(opts.font), sp = opts.spacing || 0, cx = opts.arc[0], cy = opts.arc[1], r = opts.arc[2];
+    const out = Buffer.alloc(boxW * boxH, 0), base = font.metrics.baseline;
+    const at = (g, x, y) => {
+        if (x <= -1 || y <= -1 || x >= g.w || y >= g.h) return 0;
+        const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+        const px = (xx, yy) => (xx < 0 || yy < 0 || xx >= g.w || yy >= g.h ? 0 : font.alpha[(g.y + yy) * font.width + g.x + xx]);
+        return (px(xi, yi) * (1 - fx) + px(xi + 1, yi) * fx) * (1 - fy) + (px(xi, yi + 1) * (1 - fx) + px(xi + 1, yi + 1) * fx) * fy;
+    };
+    let pen = -measure(text, opts.font, sp) / 2;
+    for (const ch of String(text)) {
+        const g = glyphOf(font, ch), mid = pen + g.advance / 2;
+        const phi = -Math.PI / 2 + mid / r, bx = cx + r * Math.cos(phi), by = cy + r * Math.sin(phi);
+        const ca = Math.cos(phi + Math.PI / 2), sa = Math.sin(phi + Math.PI / 2);
+        const u0 = pen + g.ox - mid, v0 = -base;
+        const pts = [[u0, v0], [u0 + g.w, v0], [u0, v0 + g.h], [u0 + g.w, v0 + g.h]].map((q) => [bx + q[0] * ca - q[1] * sa, by + q[0] * sa + q[1] * ca]);
+        const x0 = Math.max(0, Math.floor(Math.min(...pts.map((q) => q[0])))), x1 = Math.min(boxW - 1, Math.ceil(Math.max(...pts.map((q) => q[0]))));
+        const y0 = Math.max(0, Math.floor(Math.min(...pts.map((q) => q[1])))), y1 = Math.min(boxH - 1, Math.ceil(Math.max(...pts.map((q) => q[1]))));
+        for (let y = y0; y <= y1; y++) {
+            for (let x = x0; x <= x1; x++) {
+                const dx = x + 0.5 - bx, dy = y + 0.5 - by;
+                const u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
+                const a = at(g, u - u0 - 0.5, v - v0 - 0.5);
+                const o = y * boxW + x;
+                if (a > out[o]) out[o] = Math.min(255, Math.round(a));
+            }
+        }
+        pen += g.advance + sp;
+    }
+    return out;
+}
+
+module.exports = { drawText, mask, tint, measure, loadFont, arcMask };

@@ -53,3 +53,21 @@
   page. An original design with its own dial drawing and typeface (Saira, SIL Open Font License 1.1),
   with no Audi badges, typeface or artwork.
 
+## M8 Cluster 1.3.0 (Dec 17, 2026)
+
+- M8 style: no 1/2 or 210 °F label on the fuel and oil dials, to keep them clean; the end labels and the marks stay.
+- BMW's drive mode words (such as SPORT INDIVIDUAL) beside the gear letter in its bottom strip are covered, in both
+  styles. BMW draws them, not the theme, so the cover is a black patch over the words only; the gear letter stays
+  BMW's. New setting "Hide BMW's drive mode words in the bottom strip" (on). If BMW shows a black box in its strip
+  with it on (seen on M3 / M4 when themes covered part of that block), switch it off.
+- R8 style: no drive mode under the gear, a smaller "RPM x 1000", and no range at the top or time and outside
+  temperature at the bottom, since BMW's own strip shows them. The whole theme sits lower, down to BMW's strip,
+  so it fills the screen instead of leaving a gap above the strip.
+- R8 style: fuel now sits on the left and coolant on the right, both bars a little smaller.
+- R8 style: the rev numbers 0 to 8 are a little smaller at rest and grow to full size as the needle reaches them.
+- R8 style, after the owner's photo of an R8's dial: a dark red needle with a soft glow that hovers just short of a small trapezoid step
+  in the middle's silver ring (no cap in the centre), "1/min x 1000" curved round the top of the middle in a darker ring,
+  the marks on an outer track of their own, and the red zone (from just before the 7) as a deep red fill behind the
+  numbers, darker inward, edged by a bright red arc, with red small marks and a white bold mark at each number. The BMW M tricolour and an M sit at the top of the middle, above
+  the speed, as slim neon outlines. The rings are polished metal with crisp edges and catches of light, and the
+  green, yellow and red rev ring is gone from this style (the shift lights still flash the rim).
