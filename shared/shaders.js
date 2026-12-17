@@ -5608,11 +5608,13 @@ void main() {
         // bright red line along the outer track under its marks
         bool zoneOn = on > 0.5 && f >= u_zone.y;
         if (zoneOn) {
-            float zb = clamp((r - Ri - 36.0) / (R - Ri - 70.0), 0.0, 1.0);
-            vec3 zc = mix(vec3(0.36, 0.02, 0.025), vec3(0.78, 0.06, 0.05), pow(zb, 0.8));
-            bc = mix(bc, zc, cov(Ri + 38.0 - r) * cov(r - R + 31.0));
-            bc = mix(bc, vec3(1.0, 0.1, 0.06), cov(abs(r - R + 22.0) - 3.0));
-            c += vec3(0.9, 0.05, 0.03) * exp(-abs(r - R + 22.0) / 5.0) * 0.25 * band;
+            // (1.3.0, the owner's close-up: a deep red fill behind the numbers, darker inward, and a bright red arc as its
+            // outer edge, with the marks crossing it)
+            float zb = clamp((r - Ri - 36.0) / (R - Ri - 66.0), 0.0, 1.0);
+            vec3 zc = mix(vec3(0.24, 0.01, 0.02), vec3(0.62, 0.03, 0.04), pow(zb, 0.9));
+            bc = mix(bc, zc, cov(Ri + 36.0 - r) * cov(r - R + 30.0));
+            bc = mix(bc, vec3(1.0, 0.08, 0.05), cov(abs(r - R + 29.0) - 2.2));
+            c += vec3(0.9, 0.04, 0.03) * exp(-abs(r - R + 29.0) / 5.0) * 0.3 * band;
         }
         if (on < 0.5) bc *= 0.6;
         c = put(c, bc, band);
@@ -5626,8 +5628,10 @@ void main() {
         float m5 = abs(radians(mod(rel + per * 0.25, per * 0.5) - per * 0.25)) * r;
         float m0 = abs(radians(mod(rel + per * 0.05, per * 0.1) - per * 0.05)) * r;
         float ok = on * step(f, 1.0005);
+        // in the red zone the marks go red, the bold one at each number stays white and reaches in across the red arc
         vec3 mk = zoneOn ? vec3(1.0, 0.2, 0.14) : vec3(0.93, 0.94, 0.96);
-        c = put(c, mk, cov(m1 - 1.6) * cov(abs(r - (R - 15.0)) - 12.0) * ok);
+        float m1in = zoneOn ? 20.0 : 12.0;
+        c = put(c, vec3(0.95, 0.96, 0.97), cov(m1 - 1.6) * cov(abs(r - (R - 3.0 - m1in)) - m1in) * ok);
         c = put(c, mk * 0.9, cov(m5 - 1.0) * cov(abs(r - (R - 11.0)) - 8.0) * ok);
         c = put(c, mk * 0.75, cov(m0 - 0.55) * cov(abs(r - (R - 8.0)) - 5.0) * ok);
         // the needle (1.3.0, after the owner's R8 photo): a thin red pointer from the middle's ring out to the marks, lit
@@ -5636,21 +5640,22 @@ void main() {
         vec2 dir2 = vec2(cos(a), sin(a)), nrm = vec2(-dir2.y, dir2.x);
         vec2 n0 = u_tach.xy + dir2 * (Ri + 3.0), n1 = u_tach.xy + dir2 * (R - 6.0);
         float along = clamp((dot(d, dir2) - (Ri + 3.0)) / (R - Ri - 9.0), 0.0, 1.0);
-        float wdt = mix(4.2, 1.8, along);
+        // (the owner's close-up: a fuller bar in a darker red, a soft red glow round it, barely narrowing to the tip)
+        float wdt = mix(5.4, 4.0, along);
         float nd = segd(p, n0, n1);
         float side = dot(d, nrm);
-        c *= 1.0 - 0.35 * cov(segd(p - vec2(2.0, 3.0), n0, n1) - wdt - 2.0);
-        c += vec3(0.95, 0.1, 0.05) * exp(-max(nd - wdt, 0.0) / 5.0) * 0.35;
-        c = put(c, vec3(0.92, 0.07, 0.04), cov(nd - wdt));
-        c = put(c, vec3(1.0, 0.45, 0.35), cov(abs(side) - 0.6) * cov(nd - wdt) * 0.7);
+        c *= 1.0 - 0.4 * cov(segd(p - vec2(2.0, 3.0), n0, n1) - wdt - 2.5);
+        c += vec3(0.75, 0.03, 0.03) * exp(-max(nd - wdt, 0.0) / 7.0) * 0.42;
+        c = put(c, vec3(0.7, 0.02, 0.03), cov(nd - wdt));
+        c = put(c, vec3(0.86, 0.08, 0.07), cov(abs(side) - wdt * 0.45) * cov(nd - wdt) * 0.6);
         // the base: a silver tab across the ring, darker on its shaded side, with a red line where the pointer leaves it
-        vec2 b0 = u_tach.xy + dir2 * (Ri - 12.0), b1 = u_tach.xy + dir2 * (Ri + 4.0);
+        // (kept small: subtle, but plain to see)
+        vec2 b0 = u_tach.xy + dir2 * (Ri - 9.0), b1 = u_tach.xy + dir2 * (Ri + 3.0);
         float bd = segd(p, b0, b1);
-        c *= 1.0 - 0.45 * cov(segd(p - vec2(2.0, 3.0), b0, b1) - 7.0);
-        vec3 tab = mix(vec3(0.78, 0.79, 0.82), vec3(0.34, 0.35, 0.38), clamp(side / 6.0 * 0.5 + 0.5, 0.0, 1.0));
-        c = put(c, tab, cov(bd - 5.0));
-        c = put(c, vec3(0.08), cov(abs(bd - 5.0) - 0.6) * 0.8);
-        c = put(c, vec3(0.92, 0.07, 0.04), cov(abs(side) - 1.2) * cov(bd - 5.0) * step(Ri - 2.0, dot(d, dir2)));
+        c *= 1.0 - 0.4 * cov(segd(p - vec2(2.0, 3.0), b0, b1) - 6.0);
+        vec3 tab = mix(vec3(0.86, 0.87, 0.89), vec3(0.42, 0.43, 0.46), clamp(side / 5.0 * 0.5 + 0.5, 0.0, 1.0));
+        c = put(c, tab, cov(bd - 4.0));
+        c = put(c, vec3(0.08), cov(abs(bd - 4.0) - 0.5) * 0.7);
     }
     // bars
     for (int i = 0; i < 8; i++) {
