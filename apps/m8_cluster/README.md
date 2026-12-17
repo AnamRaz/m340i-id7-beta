@@ -2,8 +2,8 @@
 
 Redraws the G20 M340i's instrument cluster in an M8-style layout: two glass rev blades (0 to 7,000 rpm), the gear
 in the middle with the speed under it, tire pressures and temperatures on the left (or boost, coolant, oil and
-intake), now playing or the drive mode rows on the right, fuel and oil temperature dials marked like the M8's own, and BMW's own
-bottom bar left showing.
+intake), now playing (with a seek bar) or the drive mode rows on the right, fuel and oil temperature dials in the bottom corners,
+a clear top, and BMW's own bottom bar left showing.
 
 It is a modified copy of bimmer-lab's Cluster Themes 0.37.9 (MIT, see NOTICE). It only reads signals; it never
 writes to the car's modules. It draws through cluster-render, and BMW's warnings take the cluster back while they show.
@@ -47,13 +47,25 @@ Read the last line of the Settings tab on the M8 Cluster page. It says why nothi
 
 ## Music and the BC button
 
-- **Now playing:** while the car plays something, the right side shows the song, the artist and the time played and
-  left, in place of the drive setup rows. It shows what the head unit itself sends (the same text as the center
+- **Now playing:** while the car plays something, the right side shows the song, the artist and a seek bar of how far
+  the song has played, in place of the drive setup rows. It shows what the head unit itself sends (the same text as the center
   screen's media bar). No album art: no signal an app can read carries the cover picture.
 - **BC button** (the end of the left stalk): while music shows, each press flips the right side between now playing
   and the drive setup. BMW's own trip computer still steps to its next page underneath; an app can't stop that.
 
+## R8 style
+
+A second theme on the same page, dark and clean in the spirit of the R8's own sport view: one big round rev dial in
+the middle (big numbers on a grey scale, a red zone from 7,000 rpm, a tapered red needle with a soft glow, and a big
+gear with the speed and drive mode in its black centre), a rev-light ring round the centre that fills green up to
+4,000 rpm, yellow up to 5,500 and red above, tire pressures round a car seen from above on the left, now playing with a seek
+bar on the right (oil, coolant and boost when nothing plays), a slim bottom strip with the oil temperature, the time,
+the outside temperature and boost, and thin coolant and fuel bars at the sides. The shift lights flash the rim and the ring
+red. Pick **R8 style** on the M8 Cluster page, for one drive mode or all of them. It is an original design with its own
+dial drawing and typeface (Saira, SIL
+Open Font License 1.1), with no Audi badges, typeface or artwork.
+
 ## Defaults for this car
 
-Redline 7,000 rpm with the shift point 300 rpm before it, 59 litre tank, US units, US Eastern time, badge "M340i" (no "BMW" in front).
+Redline 7,000 rpm, shift lights from 3,000 rpm (flashing red, 4 times a second), 59 litre tank, US units, US Eastern time. The top is left clear; the Badge tab doesn't change it in this theme.
 All of them are on the Settings tab.

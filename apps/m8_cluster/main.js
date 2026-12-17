@@ -62,17 +62,17 @@ mgu.run({
         if (!hud) return;
         new Page(ctx, hud, {
             title: ctx.spec.title, what: 'cluster',
-            look: { name: 'Layout', style: 'hero', tags: { m8: 'glass rev blades · setup rows' } },
+            look: { name: 'Layout', style: 'hero', tags: { m8: 'glass rev blades · setup rows', r8: 'one big round dial · tires · music' } },
             tabs: ['look', 'map', 'alerts', 'gmeter', 'settings'],
             smartTemps: false,    // no theme here hides temperatures (smart_temps.js works on readout slots only)
             // the Settings tab lists only the settings of the theme on the cluster (shared/page.js); not listed: all themes
             settingThemes: {
                 leftTop: ['apex', 'circuit', 'aero'], leftBottom: ['apex', 'circuit', 'aero'],
-                circuitColor: ['circuit'], circuitMap: ['circuit'], gialloFace: ['giallo'], gialloRight: ['giallo'], gialloLeft: ['giallo'], rossoBg: ['rosso'], viaggioFace: ['viaggio'], gialloBg: ['giallo'], vetroDial: ['vetro'], vetroRev: ['vetro'], vetroRight: ['vetro'], vetroBright: ['vetro'], vetroHv: ['vetro', 'hexa', 'giallo'], vetroPeak: ['vetro', 'aero'], aeroBackdrop: ['aero'], apexBackdrop: ['apex'], gearStyle: ['apex', 'veloce'], tachSpeed: ['apex'], dialGlow: ['apex'], leftStyle: ['apex'],
+                circuitColor: ['circuit'], circuitMap: ['circuit'], gialloFace: ['giallo'], gialloRight: ['giallo'], gialloLeft: ['giallo'], rossoBg: ['rosso'], viaggioFace: ['viaggio'], gialloBg: ['giallo'], vetroDial: ['vetro'], vetroRev: ['vetro'], vetroRight: ['vetro'], vetroBright: ['vetro'], vetroHv: ['vetro', 'hexa', 'giallo'], vetroPeak: ['vetro', 'aero'], aeroBackdrop: ['aero'], apexBackdrop: ['apex', 'r8'], gearStyle: ['apex', 'veloce'], tachSpeed: ['apex'], dialGlow: ['apex', 'r8'], leftStyle: ['apex'],
                 gaugeFill: ['apex'], rightPanel: ['apex'], cameraNotch: ['apex', 'circuit', 'vetro'], vetroCamTach: ['apex', 'circuit', 'vetro'],
                 clock: ['m8'], timeZone: ['m8'],   // M8 draws its own clock
             },   // no theme here has shift lights: Alerts shows the warnings alone
-            settings: ['units', 'tempUnits', 'pressureUnits', 'clock', 'timeZone', 'showBoost', 'shiftLight', 'redline', 'shiftBefore', 'coldGuard', 'nightDim', 'backdrops', 'circuitColor', 'circuitMap', 'apexBackdrop', 'tachResponse', 'gearStyle', 'gearSource', 'tachSpeed', 'readingsCheck', 'dialGlow', 'leftStyle', 'leftTop', 'leftBottom', 'gaugeFill', 'rightPanel', 'cameraNotch', 'vetroCamTach', 'm8Left', 'keepStrip', 'holiday', 'demo'],
+            settings: ['units', 'tempUnits', 'pressureUnits', 'clock', 'timeZone', 'showBoost', 'shiftLight', 'redline', 'shiftBefore', 'shiftAt', 'coldGuard', 'nightDim', 'backdrops', 'circuitColor', 'circuitMap', 'apexBackdrop', 'tachResponse', 'gearStyle', 'gearSource', 'tachSpeed', 'readingsCheck', 'dialGlow', 'leftStyle', 'leftTop', 'leftBottom', 'gaugeFill', 'rightPanel', 'cameraNotch', 'vetroCamTach', 'm8Left', 'keepStrip', 'holiday', 'demo'],
             // the drive mode check's candidates this app's app.json listens to (issue #8; shared/hud.js modeDiagLines)
             modeCheck: ['HMI', 'MDrive', 'Engine', 'Sport2'],
         }).start();

@@ -68,12 +68,12 @@
  *             left card, traced off the M8 photo: outer edge x, bottom y, the big round at the bottom outer corner, the
  *             rounding where the top curve meets the outer edge; the right card is its mirror), "cardTop" [a, b, c] (the
  *             card's top edge, y = a x^2 + b x + c), "cardCutR" [cx, cy, r] (the right card's lower outer corner cut on
- *             that circle, in the mirrored left frame), "cardFill" 0..1 (grey level, 0 = black: outline only), "blade" { xm, ym,
+ *             that circle, in the mirrored left frame), "cardFill" 0..1 (grey level, 0 = black: outline only); no "card": no cards, "blade" { xm, ym,
  *             kTop, kBot, round } (the left rev blade's outer edge, as mtach; the card ends "bladeGap" px before it),
  *             "line" [x0, y, x1, cap], "tyres" [cx, cy, scale] (the tyre block's car glyph and dividers; the eight
  *             readouts are text widgets with {{tyreP:FL}} .. {{tyreT:RR}} and {{u:pressure}}), "gaugeL" / "gaugeR" { cx, cy, r, (a dial as the M8's: a thin glass bracket whose outer edge is the circle cx, cy, r, lit from the bottom up to the value, drawn over the card; the right one is the left one's mirror)
  *             signal, min, max }, "mark" [x, y, scale], "segbars" [{ x, y, w, h, max, signal } x up to 4] (the
- *             setup level bars, "segSlant" px; the segment at round(signal) is red; "segWhen" a showWhen they need). Positions in target px.
+ *             setup level bars, "segSlant" px; the segment at round(signal) is red; "segWhen" a showWhen they need), "seek" { x, y, w, signal, when } (a song seek bar, signal 0..100, default mediaPct; "when" a showWhen). Positions in target px.
  *   mtach     effect layer; the M rev bar: "side" left|right, "max" rpm, and in target px for the LEFT bar
  *             "y0" (0 rpm), "y8" (max), "ym" (the bend), "xm" (outer edge x at the bend; the right bar gives
  *             its own, mirrored), "kTop" / "kBot" (x per y px above / below the bend), "round", "wBot" / "wTop" / "wBend"
@@ -404,6 +404,7 @@ const MAX_CONN = 4;              // connections a layout may ask for ("conn"): 3
 const PIXEL_BYTES = 16 * 1024 * 1024;   // cluster-render's pixel memory for every app's images together (CompositorLimits.pixel_bytes)
 const SHEET_AREA_FRAC = 4;       // the first sheet size limit: 1/4 of the target area (see the header)
 const TICK_MS = 50;              // 20 Hz: shift bar and gauges
+const SHIFT_FLASH_MS = 125;      // the M rev blades' shift flash: 4 Hz (125 ms red, 125 ms clear)
 const PRED_LEAD = 1.6;           // "Predictive" tach: it runs on at most this many usual reading gaps past the last reading (the car sends ~10 a second)
 const PRED_AHEAD = 500;          // rpm at most it runs ahead of the last reading (so a sudden turn overshoots little)
 const PRED_FLOOR = 800;          // never below this (or the reading, if lower); falling revs are not run ahead (0.30.2)
@@ -1091,7 +1092,7 @@ class HudApp {
         this.car.onSample((d, t) => this._gSample(d, t), () => { this.gBuf = []; this.gSm = null; this.resetG(); });
         this.resetG();
         this.score = new ShiftScore(this.car, () => ({
-            redline: this.setting('redline'), shiftBefore: this.setting('shiftBefore'), coldGuard: this.setting('coldGuard'),
+            redline: this.setting('redline'), shiftBefore: this.setting('shiftBefore'), shiftAt: this.setting('shiftAt'), coldGuard: this.setting('coldGuard'),
             mode: this.car.data().demo ? null : this.gradeMode || null,
         }), this.log);
     }
@@ -1988,6 +1989,8 @@ class HudApp {
         // the count-in (setting "shiftCue"): "now" is the cue's early, latched flash (shift_cue.js), else the rpm at the point
         sp.now = this._countIn() ? this.cue.now.shift : isNum(rpm) && rpm >= sp.rpm;
         sp.oilCold = isNum(d.oil) && d.oil < 80;
+        // "lit": past the shift point with the shift lights switched on (M8 Cluster's gear, red only while they show)
+        sp.lit = this._shiftNow(Date.now())[0] >= 1;   // the same point the shift lights use
         return sp;
     }
 
@@ -2833,7 +2836,7 @@ class HudApp {
             c = this._clientAt(this._connOf(w));
             const base = { target: this.target, klass: w.class || 'content', z: w.z || 0, x: w.x, y: w.y, w: w.w, h: w.h };
             if (IMAGE_TYPES[w.type]) ref = c.image(Object.assign({ iw: w.w, ih: w.h }, w.type === 'nav' ? this._navImage(w) : picImage(w), base));
-            else ref = c.effect(Object.assign({ fs: w.type === 'swatch' ? calibration.SWATCH : shaders[w.type] }, base));
+            else ref = c.effect(Object.assign({ fs: w.type === 'swatch' ? calibration.SWATCH : shaders[w.shader || w.type] }, base));   // "shader": M8 Cluster's R8 style draws a cdash with its own (lxdash)
             if (!ref) { this.log.warn('widget "' + w.id + '": layer refused'); return; }
             this.placed.push({ c, ref, x: w.x, y: w.y, w: w.w, h: w.h });
         }
@@ -3365,7 +3368,7 @@ class HudApp {
             // a bar with "mini": a line normally, a small gauge (no scale, "mini" px thick) while the left side shows gauges
             const gaugesOn = this.setting('leftStyle') === 'gauges', solidOn = this.setting('gaugeFill') === 'solid';
             c.uniform(ref, 'u_barH', [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const b = this._barsOf(w)[i]; return !b ? 2.5 : b.mini && gaugesOn ? b.mini / 2 : isNum(b.h) ? b.h / 2 : 2.5; }), { type: 'float' });
-            c.uniform(ref, 'u_barS', [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const b = this._barsOf(w)[i]; return !b ? 0 : b.style === 'hatch' ? 1 : b.style === 'gauge' ? (solidOn ? 2 : 1) : b.mini && gaugesOn ? (solidOn ? 4 : 3) : 0; }), { type: 'float' });
+            c.uniform(ref, 'u_barS', [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const b = this._barsOf(w)[i]; return !b ? 0 : b.style === 'stack' ? 5 : b.style === 'seek' ? 6 : b.style === 'hatch' ? 1 : b.style === 'gauge' ? (solidOn ? 2 : 1) : b.mini && gaugesOn ? (solidOn ? 4 : 3) : 0; }), { type: 'float' });
             // the glow round the gear's ring: the "dialGlow" setting (off / red / white), else the layout's own "glow"
             const GLOWS = { red: [0.95, 0.1, 0.12, 0.22], white: [0.85, 0.87, 0.92, 0.13], off: [0, 0, 0, 0] };
             const gk = this.setting('dialGlow'), gl = (GLOWS[gk] || w.glow || GLOWS.off).slice();
@@ -3376,7 +3379,8 @@ class HudApp {
             c.uniform(ref, 'u_mapHole', mh[2] > 0 ? [mh[0] + mh[2] / 2, mh[1] + mh[3] / 2, mh[2] / 2, isNum(w.holeFoot) ? w.holeFoot : 0] : [0, 0, 0, 0]);
             c.uniform(ref, 'u_mapEdge', [isNum(w.holeFeather) ? w.holeFeather : 0, isNum(w.holeTop) ? w.holeTop - w.y : 0]);
             // the right panel: the G-meter, or the tyres with this car drawn in the middle ("car" [cx, cy, half w, half l])
-            const car = this.setting('rightPanel') === 'tyres' && w.car;
+            // "carAlways" (R8, M8 Cluster 1.3.0): the tyres' car whatever "rightPanel" says (that theme's tyres sit on the left)
+            const car = (w.carAlways || this.setting('rightPanel') === 'tyres') && w.car;
             c.uniform(ref, 'u_car', car ? [car[0] - w.x, car[1] - w.y, car[2], car[3]] : [0, 0, 0, 0]);
             const ln = [];
             // a line's optional 5th item is a toggle, as a widget's (the tyre / power panels' own rules)
@@ -3407,6 +3411,8 @@ class HudApp {
             c.uniform(ref, 'u_holeR', [this._holeRadius(w)]);
             x.gauges = [['u_gaugeL', L], ['u_gaugeR', R]];
             x.bars = bars;
+            c.uniform(ref, 'u_seek', [0, 0, 0, 0]);
+            x.seekKey = null;
         } else if (w.type === 'mtach') {
             const max = w.max || 8000, [redFrom, orange] = this._redMarks(max);
             const right = w.side === 'right';
@@ -4783,17 +4789,18 @@ class HudApp {
         } else if (w.type === 'cdash') {
             const T = w.tach, q = (v) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000;
             const rpm = this._raw('rpm');
-            const bars = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const b = this._barsOf(w)[i]; return b && (!b.toggle || this._toggleOn(b.toggle)) ? b : null; });
+            // a bar's "showWhen" (R8's song seek bar: "media&!bcAlt"): gone, track and all, while it doesn't hold
+            const bars = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const b = this._barsOf(w)[i]; return b && (!b.toggle || this._toggleOn(b.toggle)) && (!b.showWhen || this._shownNow(b)) ? b : null; });
             const bv = bars.map((b) => { const v = b && b.signal ? this._raw(b.signal) : null; return isNum(v) ? q((v - b.min) / (b.max - b.min)) : 0; });
             const rv = isNum(rpm) ? q(rpm / (T[6] * 1000)) : 0;
             // the tyre panel's tyres: 0 no reading, 1 fine, 2 low (under "tyreLow" psi, 33, as shown: rounded)
             const low = isNum(w.tyreLow) ? w.tyreLow : 33;
-            const ts = this.setting('rightPanel') === 'tyres' && w.car ? ['FL', 'FR', 'RL', 'RR'].map((k) => {
+            const ts = (w.carAlways || this.setting('rightPanel') === 'tyres') && w.car ? ['FL', 'FR', 'RL', 'RR'].map((k) => {
                 const v = this._tyre('p', k);
                 return isNum(v) ? (Math.round(v * 14.5038) < low ? 2 : 1) : 0;
             }) : [0, 0, 0, 0];
             const sh = this._shiftNow(now);
-            const key = [].concat(bv, ts).join('|');
+            const key = [].concat(bv, ts, bars.map((b) => (b ? 1 : 0))).join('|');
             if (!force && key === x.last) return;
             x.last = key;
             x.lastShift = sh.join(','); x.c.uniform(x.ref, 'u_shift', sh);
@@ -4848,7 +4855,10 @@ class HudApp {
             });
             // "segWhen" (M8 Cluster): the bars drawn only while that showWhen holds (gone while now playing takes their place)
             const segOn = !w.segWhen || this._shownNow({ showWhen: w.segWhen });
-            const key = vals.map((v) => v[2]).join('|') + '|' + lit.join('|') + '|' + segOn;
+            // "seek" (M8 Cluster 1.2.0): the song's seek bar { x, y, w, signal (mediaPct), when (a showWhen) }
+            const sk = w.seek, skOn = !!sk && this._shownNow({ showWhen: sk.when }), skV = skOn ? this._raw(sk.signal || 'mediaPct') : null;
+            const skF = skOn ? (isNum(skV) ? Math.round(Math.min(100, Math.max(0, skV)) * 4) / 400 : 0) : -1;
+            const key = vals.map((v) => v[2]).join('|') + '|' + lit.join('|') + '|' + segOn + '|' + skF;
             if (!force && key === x.last) return;
             x.last = key;
             if (force || segOn !== x.segOn) {
@@ -4857,6 +4867,10 @@ class HudApp {
             }
             vals.forEach(([u, G, v]) => x.c.uniform(x.ref, u, [G.cx || 0, G.cy || 0, G.r || 0, v]));
             x.c.uniform(x.ref, 'u_segLit', lit);
+            if (force || skF !== x.seekKey) {
+                x.c.uniform(x.ref, 'u_seek', skOn ? [sk.x - w.x, sk.y - w.y, sk.w, skF] : [0, 0, 0, 0]);
+                x.seekKey = skF;
+            }
         } else if (w.type === 'mtach') {
             // the blades' revs (u_value) go out from _tachTick at the frame rate; here the shift flash, and everything on a rebuild
             const sp = this._shift();
@@ -4866,7 +4880,9 @@ class HudApp {
                 x.lastTach = k;
                 x.c.uniform(x.ref, 'u_value', [k / 2000]);
             }
-            const on = sp.now && this.setting('shiftLight') !== false ? 1 : 0;   // "Shift light" off: no red blades
+            // "Shift light" off: no red blades. On, the blades flash red at 4 Hz past the shift point (M8 Cluster 1.2.0: it
+            // flashed solid red before), between red and their own glass, so it reads at a glance without a hard strobe
+            const on = sp.now && this.setting('shiftLight') !== false && Math.floor(Date.now() / SHIFT_FLASH_MS) % 2 === 0 ? 1 : 0;
             const key = String(on);
             if (!force && key === x.last) return;
             x.last = key;

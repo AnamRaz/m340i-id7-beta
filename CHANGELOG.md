@@ -28,3 +28,28 @@
   flips it with the drive setup. No album art: no signal an app can read carries it.
 - These new defaults reach a car that already has M8 Cluster too, once, on this update.
 - Rev blades, shift light and timing unchanged.
+
+## M8 Cluster 1.2.0 (Dec 16, 2026)
+
+- Fuel and oil dials: the earlier tapered design is back (a slanted side into a wide rounded corner and a short flat
+  run, a thin chrome line with white marks, lit from the empty end, a red bar at the level), moved down into the
+  empty bottom corners and drawn about 18% bigger.
+- No thin grey borders round the tire pressure block and now playing.
+- Now playing shows a seek bar (white up to the song's place, with a dot) in place of the time played and left.
+- The gear is white, in both styles, and turns red only while the shift lights are on (past the shift point, with
+  the shift lights switched on). Before, it turned red at the shift point even with the shift lights off.
+- The top is left clear, with no M stripes or model badge. The Badge tab no longer changes the top of this theme.
+- Now playing (and the drive setup rows) sit a little further right and higher, in the empty space above the oil
+  dial, and the tire pressures (or the four readouts) a little further left and higher, to match.
+- Shift lights come on from 3,000 rpm (new setting "Shift lights from", 3,000 to 7,000 rpm; before, they came on 300 rpm under
+  the redline, 6,700 rpm) and flash: the rev blades go red and back 4 times a second, where
+  they were solid red.
+- New second theme, **R8 style**, dark and clean in the spirit of the R8's own sport view: one big round rev dial in
+  the middle (0 to 8 in big numbers on a grey scale, a red zone from 7,000, a tapered red needle with a soft glow and
+  a dark metal cap, and a big gear with the speed and drive mode in its black centre), a rev-light ring round the
+  centre that fills green to 4,000 rpm, yellow to 5,500 and red above, with the flashing shift light on top, tire pressures round a car seen from above on the left, now playing with a
+  seek bar on the right (oil, coolant and boost when nothing plays), a slim bottom strip with oil temperature, the
+  time, the outside temperature and boost, and thin coolant and fuel bars at the sides. Pick it on the M8 Cluster
+  page. An original design with its own dial drawing and typeface (Saira, SIL Open Font License 1.1),
+  with no Audi badges, typeface or artwork.
+
