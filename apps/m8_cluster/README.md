@@ -57,7 +57,7 @@ Read the last line of the Settings tab on the M8 Cluster page. It says why nothi
 
 A second theme on the same page, dark and clean in the spirit of the R8's own sport view: one big round rev dial in
 the middle (big numbers on a grey scale with the marks on an outer track, a red zone from just before 7,000 rpm, a dark
-red needle in a small notch of the middle's polished ring, "1/min x 1000" curved round the middle, and the M tricolour,
+red needle hovering in a small squared slot of the middle's polished ring, "1/min x 1000" curved round the middle, and the M tricolour,
 the speed and a big gear in its black centre), rev numbers that grow as the needle reaches them, polished metal rings, a neon M tricolour, tire pressures round a car seen from
 above on the left, now playing with a seek bar on the right (oil, coolant and boost when nothing plays), oil
 temperature and boost along the bottom just above BMW's own strip, and thin fuel (left) and coolant (right) bars at the sides. The shift lights flash the rim

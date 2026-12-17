@@ -5587,18 +5587,21 @@ void main() {
         float nside = dot(d, nrm), fwd = dot(d, dir2);
         float th = atan(d.y, d.x);
         // the middle: black right out to the band, a hint of light from the top; its ring a polished metal band with crisp
-        // edges and light caught at two places round it (1.3.0, "digitally analog"), dipping in toward the middle where
+        // edges and light caught at two places round it (1.3.0, "digitally analog"), with a squared slot where
         // the needle meets it (the owner's photo), so the needle sits in a small dark notch and doesn't touch the ring
-        float dip = 7.0 * exp(-pow(nside / 6.5, 2.0)) * step(0.0, fwd);
-        float rd = r + dip;
+        // the middle's edge: a circle with a small squared slot cut into it where the needle points (flat sides, flat
+        // bottom, the needle on its centre line); the metal ring follows that edge, so it steps in round the slot
+        float hw = 9.0, dep = 6.0;
+        float dBox = rboxd(vec2(nside, fwd), vec2(0.0, Ri - 1.0 - dep + 30.0), vec2(hw, 30.0), 0.8);
+        float dM = max(r - (Ri - 1.0), -dBox);
         c = put(c, vec3(0.012, 0.012, 0.014) + vec3(0.03) * clamp(-d.y / Ri, 0.0, 1.0) * (1.0 - r / Ri), cov(r - Ri));
-        float rt = clamp((rd - (Ri - 7.0)) / 6.0, 0.0, 1.0);
+        float rt = clamp(1.0 + dM / 6.0, 0.0, 1.0);
         float spec = pow(abs(cos(th + 2.25)), 14.0) + 0.55 * pow(abs(cos(th - 0.6)), 22.0);
         float prof = 0.62 + 0.5 * exp(-pow((rt - 0.3) / 0.16, 2.0)) - 0.3 * smoothstep(0.55, 1.0, rt);
         vec3 chrome = vec3(0.36, 0.37, 0.4) * prof + vec3(0.6, 0.61, 0.64) * spec * prof;
-        c = put(c, chrome, cov(abs(rd - Ri + 4.0) - 3.0));
-        c = put(c, vec3(0.015), cov(abs(rd - Ri + 7.5) - 0.8));
-        c = put(c, vec3(0.03), cov(abs(rd - Ri + 0.6) - 0.6));
+        c = put(c, chrome, cov(abs(dM + 3.0) - 3.0));
+        c = put(c, vec3(0.015), cov(abs(dM + 6.5) - 0.8));
+        c = put(c, vec3(0.03), cov(abs(dM - 0.4) - 0.6));
         // the band: grey, lighter outward and toward the top; the red zone; a dark rim with a fine light edge
         float band = cov(Ri - r) * cov(r - R);
         float tb = clamp((r - Ri) / (R - Ri), 0.0, 1.0);
@@ -5647,15 +5650,18 @@ void main() {
         c = put(c, mk * 0.9, cov(m5 - 1.0) * cov(abs(r - (R - 11.0)) - 8.0) * ok);
         c = put(c, mk * 0.75, cov(m0 - 0.55) * cov(abs(r - (R - 8.0)) - 5.0) * ok);
         // the needle (1.3.0, after the owner's R8 photo): a red bar from the notch in the middle's ring out to the marks
-        vec2 n0 = u_tach.xy + dir2 * (Ri - 4.0), n1 = u_tach.xy + dir2 * (R - 6.0);
-        float along = clamp((fwd - (Ri - 4.0)) / (R - Ri - 2.0), 0.0, 1.0);
+        // (it starts square, a small dark gap short of the slot's bottom: it hovers, it doesn't touch the ring)
+        float nst = Ri + 0.5;
+        vec2 n0 = u_tach.xy + dir2 * nst, n1 = u_tach.xy + dir2 * (R - 6.0);
+        float along = clamp((fwd - nst) / (R - 6.0 - nst), 0.0, 1.0);
+        float cut = cov(nst - fwd);
         // (the owner's close-up: a fuller bar in a darker red, a soft red glow round it, barely narrowing to the tip)
         float wdt = mix(5.4, 4.0, along);
         float nd = segd(p, n0, n1);
-        c *= 1.0 - 0.4 * cov(segd(p - vec2(2.0, 3.0), n0, n1) - wdt - 2.5);
-        c += vec3(0.75, 0.03, 0.03) * exp(-max(nd - wdt, 0.0) / 7.0) * 0.42 * smoothstep(0.0, 0.06, along);   // none in the notch
-        c = put(c, vec3(0.7, 0.02, 0.03), cov(nd - wdt));
-        c = put(c, vec3(0.86, 0.08, 0.07), cov(abs(nside) - wdt * 0.45) * cov(nd - wdt) * 0.6);
+        c *= 1.0 - 0.4 * cov(segd(p - vec2(2.0, 3.0), n0, n1) - wdt - 2.5) * cut;
+        c += vec3(0.75, 0.03, 0.03) * exp(-max(nd - wdt, 0.0) / 7.0) * 0.42 * smoothstep(0.0, 0.06, along) * cut;   // none in the slot
+        c = put(c, vec3(0.7, 0.02, 0.03), cov(nd - wdt) * cut);
+        c = put(c, vec3(0.86, 0.08, 0.07), cov(abs(nside) - wdt * 0.45) * cov(nd - wdt) * 0.6 * cut);
     }
     // bars
     for (int i = 0; i < 8; i++) {
