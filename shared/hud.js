@@ -3388,6 +3388,8 @@ class HudApp {
             (w.lines || []).filter((l) => !l[4] || this._toggleOn(l[4])).slice(0, 8).forEach((l) => ln.push(l[0] - w.x, l[1] - w.y, l[2] - w.x, l[3] - w.y));
             while (ln.length < 32) ln.push(0);
             c.uniform(ref, 'u_line', ln, { type: 'vec4' });
+            // "mark" [x, y, scale] (the R8 style's M tricolour, 1.3.0; only lxdash draws it): hidden under the Waze map
+            if (w.mark) c.uniform(ref, 'u_mark', this.setting('mapUp') ? [0, 0, 0] : [w.mark[0] - w.x, w.mark[1] - w.y, w.mark[2]]);
         } else if (w.type === 'mdash') {
             const ty = w.tyres || [0, 0, 0], L = w.gaugeL || {}, R = w.gaugeR || {}, b = w.blade || {};
             const bars = Array.isArray(w.segbars) ? w.segbars.slice(0, 4) : [];
@@ -4317,7 +4319,9 @@ class HudApp {
                 color2: w.color2 && role !== 'hot' ? color(this.theme, w.color2) : null,
                 glow: w.glow ? this.theme.glow : 0, scale,
             };
-            let buf = cachedText(w.w, w.h, s, opts);
+            // "arc" [cx, cy, r] (box px; the R8 style's curved "1/min x 1000", 1.3.0): laid along a circle's top
+            let buf = w.arc ? textRaster.tint(textRaster.arcMask(w.w, w.h, s, Object.assign({ arc: w.arc }, opts)), w.w, w.h, opts)
+                : cachedText(w.w, w.h, s, opts);
             if (w.dimLead) buf = this._dimLead(w, s, opts, buf);
             this._blitDiff(x, buf);
         } else if (w.type === 'icon' && (w.showWhen || x.w.alt || w.below)) {

@@ -30,6 +30,9 @@ DY = 44
 # the rev numbers grow as the needle nears them: this much of their size at rest, full size with the needle on them,
 # growing over this many rpm either side
 GROW_SMALL, GROW_REACH = 0.72, 1000
+# the M tricolour's top-left and scale (before DY), in the black centre above the speed; the M beside it
+MARK_S = 1.15
+MARK_X, MARK_Y = CX - 46, CY - 130
 LX, RX = 344, 1576        # the side panels' middles
 PL, PR = 110, 1344        # the side panels' outer edges (466 wide)
 PW = 466
@@ -44,7 +47,7 @@ GREEN = [104, 214, 96, 255]
 # the lx_* fonts' cell heights, read from the baked fonts: a text box is as tall as its font's cell
 FONTS = os.path.join(os.path.dirname(__file__), '..', 'apps', 'm8_cluster', 'hud', 'fonts')
 CELL = {}
-for _f in ('lx_num', 'lx_speed', 'lx_gear', 'lx_head', 'lx_small', 'lx_val', 'lx_unit', 'lx_tiny'):
+for _f in ('lx_num', 'lx_speed', 'lx_gear', 'lx_head', 'lx_small', 'lx_val', 'lx_unit', 'lx_tiny', 'lx_m'):
     with open(os.path.join(FONTS, _f + '.json')) as _fh:
         CELL[_f] = json.load(_fh)['cellHeight']
 
@@ -84,24 +87,33 @@ def main():
         [100, FOOT, 640, FOOT], [1280, FOOT, 1820, FOOT],          # the bottom strip's top rule
     ]
     W.append({'id': 'dash', 'type': 'cdash', 'shader': 'lxdash', 'class': 'content', 'z': 1, 'x': 0, 'y': 0, 'w': 1920, 'h': 660,
-              'tach': [CX, CY, R, BAND, START, SWEEP, THOUS], 'zones': [7000, 7000], 'panels': [100, 1820, 112, FOOT],
+              'tach': [CX, CY, R, BAND, START, SWEEP, THOUS], 'zones': [6800, 6800], 'panels': [100, 1820, 112, FOOT],
               'bars': bars, 'lines': lines, 'glow': [0, 0, 0, 0], 'car': [LX, 330, 52, 106], 'carAlways': True,
               'hole': [CX - RI + 6, CY - RI + 6, 2 * RI - 12, 2 * RI - 12], 'holeWhen': 'mapUp', 'holeInset': 0,
-              'holeFeather': 24, 'holeFoot': 1})
+              'holeFeather': 24, 'holeFoot': 1,
+              # the M tricolour at the top of the black centre (top-left x, y, scale; the bars are 52 x 20 at scale 1)
+              'mark': [MARK_X, MARK_Y, MARK_S]})
 
-    # the rev counter's big numbers, 0..8, in the band
+    # the rev counter's big numbers, 0..8, in the band (the red block starts just before the 7, so the 7 sits in it, as
+    # the photo's 9 does)
     for k in range(THOUS + 1):
         a = math.radians(START + SWEEP * k / THOUS)
         x, y = CX + NUM_R * math.cos(a), CY + NUM_R * math.sin(a)
         W.append(text('rpm%d' % k, x - 48, y - CELL['lx_num'] / 2, 96, 0, str(k), 'lx_num', WHITE, rate=33,
                       grow=[k * 1000, GROW_SMALL, GROW_REACH]))
 
-    # the black centre: the scale's note, the speed and its unit, the gear big (no drive mode: BMW's strip has it)
+    # the scale's note curved round the black centre's top, in the darker ring just outside it, as on the owner's R8 photo
+    # (1.3.0; "arc" [cx, cy, r] in the box)
     hide = '!mapUp'
-    W.append(text('rpm_u', CX - 80, CY + 104, 160, 0, 'RPM x 1000', 'lx_tiny', DIM, rate=2000, toggle=hide))
-    W.append(text('speed_u', CX - 80, CY - 44, 160, 0, '{{u:speed}}', 'lx_small', WHITE, rate=2000, toggle=hide))
-    W.append(text('speed', CX - 150, CY - 74 - CELL['lx_speed'] / 2, 300, 0, '{{speed}}', 'lx_speed', WHITE, rate=45, own=True, conn=2, toggle=hide))
-    W.append(text('gear', CX - 90, CY + 30 - CELL['lx_gear'] / 2, 180, 0, '{{gearnum}}', 'lx_gear', WHITE, rate=45, own=True, conn=2, toggle=hide,
+    W.append(dict(text('rpm_u', CX - 120, CY - RI - 34, 240, 0, '1/min x 1000', 'lx_tiny', [170, 173, 180, 255], rate=2000),
+                  h=48, arc=[120, RI + 34, RI + 11], spacing=0.5))
+    # the black centre: the M tricolour and an M on top (the dash draws the bars), the speed and its unit, the gear big
+    # (no drive mode: BMW's strip has it)
+    W.append(text('mark_m', MARK_X + 52 * MARK_S + 6, MARK_Y + 20 * MARK_S - CELL['lx_m'] + 3, 40, 0, 'M', 'lx_m', WHITE,
+                  align='left', rate=2000, toggle=hide))
+    W.append(text('speed_u', CX - 80, CY - 32, 160, 0, '{{u:speed}}', 'lx_small', WHITE, rate=2000, toggle=hide))
+    W.append(text('speed', CX - 150, CY - 62 - CELL['lx_speed'] / 2, 300, 0, '{{speed}}', 'lx_speed', WHITE, rate=45, own=True, conn=2, toggle=hide))
+    W.append(text('gear', CX - 90, CY + 44 - CELL['lx_gear'] / 2, 180, 0, '{{gearnum}}', 'lx_gear', WHITE, rate=45, own=True, conn=2, toggle=hide,
                    hotWhen='lit'))
     # map view: the map fills the centre; the speed and the gear sit in its dark foot
     W.append(text('speed_m', CX - 150, CY + RI - 80, 160, 56, '{{speed}}', 'lx_speed', WHITE, align='right', rate=45,
@@ -164,6 +176,7 @@ def main():
     d['lines'] = [[l[0], l[1] + DY, l[2], l[3] + DY] for l in d['lines']]
     d['car'][1] += DY
     d['hole'][1] += DY
+    d['mark'][1] += DY
 
     # BMW's bottom strip: left clear by default ("keepStrip"); covered and redrawn with it off
     W += [

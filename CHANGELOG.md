@@ -65,3 +65,8 @@
   temperature at the bottom, since BMW's own strip shows them. The whole theme sits lower, down to BMW's strip,
   so it fills the screen instead of leaving a gap above the strip.
 - R8 style: the rev numbers 0 to 8 are a little smaller at rest and grow to full size as the needle reaches them.
+- R8 style, after the owner's photo of an R8's dial: a thin red needle that starts at a small silver tab on the
+  middle's ring (no cap in the centre), "1/min x 1000" curved round the top of the middle in a darker ring, the marks
+  on an outer track of their own, and the red zone (from just before the 7) as a dark red block behind the numbers with
+  a bright red line and red marks on the outer track. The BMW M tricolour and an M sit at the top of the middle, above
+  the speed.
