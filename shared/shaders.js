@@ -5591,13 +5591,15 @@ void main() {
         // the needle meets it (the owner's photo), so the needle sits in a small dark notch and doesn't touch the ring
         // the middle's edge: a circle with a small slot cut into it where the needle points (straight sides, a flat
         // bottom, the needle on its centre line); the metal ring follows that edge, so it steps in round the slot
-        // (1.3.0, the owner's ask: its sides slant a little, so it is a touch wider at the ring's edge than at its bottom)
-        float hw = 6.0, dep = 7.5, sl = 1.3, fb = Ri - 1.0 - dep;   // sides at a gentle slant, as on the photo
+        // (1.3.0, the owner's reference measured: a small trapezoid step, the flat face parallel to the ring about two
+        // needle widths long, about two thirds of a needle width deep, straight walls at 45 degrees, the corners only
+        // just softened; the ring keeps its thickness through it)
+        float hw = 11.0, dep = 7.0, sl = 1.0, fb = Ri - 1.0 - dep;
         float wa = (abs(nside) - hw - sl * (fwd - fb)) / sqrt(1.0 + sl * sl), wb = fb - fwd;
-        float hc = clamp(0.5 + 0.5 * (wa - wb) / 5.0, 0.0, 1.0);
-        float dBox = mix(wb, wa, hc) + 5.0 * hc * (1.0 - hc);   // its bottom corners rounded right off
-        float ea = r - (Ri - 1.0), eb = -dBox, hb = clamp(0.5 + 0.5 * (ea - eb) / 8.0, 0.0, 1.0);
-        float dM = mix(eb, ea, hb) + 8.0 * hb * (1.0 - hb);   // and its shoulders: one smooth, softly curved dip
+        float hc = clamp(0.5 + 0.5 * (wa - wb) / 1.5, 0.0, 1.0);
+        float dBox = mix(wb, wa, hc) + 1.5 * hc * (1.0 - hc);
+        float ea = r - (Ri - 1.0), eb = -dBox, hb = clamp(0.5 + 0.5 * (ea - eb) / 1.5, 0.0, 1.0);
+        float dM = mix(eb, ea, hb) + 1.5 * hb * (1.0 - hb);
         c = put(c, vec3(0.012, 0.012, 0.014) + vec3(0.03) * clamp(-d.y / Ri, 0.0, 1.0) * (1.0 - r / Ri), cov(r - Ri));
         float rt = clamp(1.0 + dM / 6.0, 0.0, 1.0);
         float spec = pow(abs(cos(th + 2.25)), 14.0) + 0.55 * pow(abs(cos(th - 0.6)), 22.0);
@@ -5655,7 +5657,7 @@ void main() {
         c = put(c, mk * 0.75, cov(m0 - 0.55) * cov(abs(r - (R - 8.0)) - 5.0) * ok);
         // the needle (1.3.0, after the owner's R8 photo): a red bar from the notch in the middle's ring out to the marks
         // (it starts square, a small dark gap short of the slot's bottom: it hovers, it doesn't touch the ring)
-        float nst = Ri + 2.0;
+        float nst = Ri - 4.5;   // a thin dark gap (about a third of its width) short of the step's face
         vec2 n0 = u_tach.xy + dir2 * nst, n1 = u_tach.xy + dir2 * (R - 6.0);
         float along = clamp((fwd - nst) / (R - 6.0 - nst), 0.0, 1.0);
         float cut = cov(nst - fwd);
