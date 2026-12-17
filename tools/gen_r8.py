@@ -8,7 +8,7 @@ numbers, a red zone and a slim red needle), the tire pressures round a car seen 
 playing with a seek bar on the right (the engine readouts while nothing plays or after the BC button), a
 slim bottom strip with the oil temperature and boost (BMW's own strip under it has the time, range and outside
 temperature), and thin upright bars for
-the coolant (left) and the fuel (right). It is drawn by its own shader (lxdash, fed as the Apex dash, cdash),
+the fuel (left) and the coolant (right). It is drawn by its own shader (lxdash, fed as the Apex dash, cdash),
 in Saira (SIL OFL 1.1); no maker's logo, badge or artwork.
 
     python3 tools/gen_r8.py
@@ -77,8 +77,9 @@ def main():
         {'x': 128, 'y': FOOT, 'w': 300, 'signal': 'oil', 'min': 50, 'max': 150, 'red': 0.8, 'h': 6},
         {'x': 1492, 'y': FOOT, 'w': 300, 'signal': 'boost', 'min': 0, 'max': 1.4, 'red': 1, 'h': 6},
         # the sides: coolant (C to H, red at the top) and fuel (E to F, red at the bottom), short dashes upright
-        {'x': 44, 'y': 470, 'w': 250, 'signal': 'coolant', 'min': 40, 'max': 130, 'red': 0.875, 'h': 22, 'style': 'stack'},
-        {'x': 1876, 'y': 470, 'w': 250, 'signal': 'fuel', 'min': 0, 'max': 1, 'red': -0.125, 'h': 22, 'style': 'stack'},
+        # (1.3.0, the owner's ask: fuel on the left, coolant on the right, both a little smaller)
+        {'x': 44, 'y': 470, 'w': 210, 'signal': 'fuel', 'min': 0, 'max': 1, 'red': -0.125, 'h': 18, 'style': 'stack'},
+        {'x': 1876, 'y': 470, 'w': 210, 'signal': 'coolant', 'min': 40, 'max': 130, 'red': 0.875, 'h': 18, 'style': 'stack'},
     ]
     lines = [
         [140, 64, 690, 64], [1230, 64, 1780, 64],                 # the header rule, broken round the dial
@@ -156,13 +157,13 @@ def main():
     W.append(text('boost_v', 1584, 568, 90, 30, '{{boost}}', 'lx_val', WHITE, align='right', rate=200))
     W.append(text('boost_u', 1678, 571, 50, 29, '{{u:boostLc}}', 'lx_unit', WHITE, align='left', rate=2000))
 
-    # the side bars' ends: C / H by the coolant, E / F by the fuel
-    W.append(text('cool_h', 26, 184, 36, 27, 'H', 'lx_small', RED, rate=2000))
-    W.append(text('cool_c', 26, 478, 36, 27, 'C', 'lx_small', DIM, rate=2000))
-    W.append(icon('cool_i', 'coolant', 72, 320, 30, 30, DIM))
-    W.append(text('fuel_f', 1858, 184, 36, 27, 'F', 'lx_small', DIM, rate=2000))
-    W.append(text('fuel_e', 1858, 478, 36, 27, 'E', 'lx_small', RED, rate=2000))
-    W.append(icon('fuel_i', 'fuel', 1818, 320, 30, 30, DIM, conn=1))
+    # the side bars' ends: E / F by the fuel (left), C / H by the coolant (right)
+    W.append(text('fuel_f', 26, 226, 36, 27, 'F', 'lx_small', DIM, rate=2000))
+    W.append(text('fuel_e', 26, 478, 36, 27, 'E', 'lx_small', RED, rate=2000))
+    W.append(icon('fuel_i', 'fuel', 72, 340, 30, 30, DIM))
+    W.append(text('cool_h', 1858, 226, 36, 27, 'H', 'lx_small', RED, rate=2000))
+    W.append(text('cool_c', 1858, 478, 36, 27, 'C', 'lx_small', DIM, rate=2000))
+    W.append(icon('cool_i', 'coolant', 1818, 340, 30, 30, DIM, conn=1))
 
     # everything above BMW's strip moves down DY
     for w in W:
@@ -197,7 +198,7 @@ def main():
         'schemaVersion': 2, 'name': 'R8', 'theme': 'apex',
         '_about': 'M8 Cluster 1.3.0: the R8-style theme, made by tools/gen_r8.py (edit that, not this file). An original '
                   'layout drawn by its own shader (lxdash, fed as the Apex dash): one big round rev counter, tires on the '
-                  'left, now playing with a seek bar on the right, a slim bottom strip, coolant and fuel at the sides. '
+                  'left, now playing with a seek bar on the right, a slim bottom strip, fuel (left) and coolant (right) at the sides. '
                   'No maker logos or artwork.',
         'widgets': W,
     }

@@ -5634,28 +5634,33 @@ void main() {
         c = put(c, vec3(0.95, 0.96, 0.97), cov(m1 - 1.6) * cov(abs(r - (R - 3.0 - m1in)) - m1in) * ok);
         c = put(c, mk * 0.9, cov(m5 - 1.0) * cov(abs(r - (R - 11.0)) - 8.0) * ok);
         c = put(c, mk * 0.75, cov(m0 - 0.55) * cov(abs(r - (R - 8.0)) - 5.0) * ok);
-        // the needle (1.3.0, after the owner's R8 photo): a thin red pointer from the middle's ring out to the marks, lit
-        // down its middle with a faint glow, and its base: a short silver tab on the middle's ring where it starts
+        // the needle (1.3.0, after the owner's R8 photo): a red bar from the middle's ring out to the marks, and its base
+        // built into that ring: the ring's silver edge swells into a small rounded lip where the needle leaves it
         float a = radians(u_tachA.x + u_tachA.y * u_tachA.w);
         vec2 dir2 = vec2(cos(a), sin(a)), nrm = vec2(-dir2.y, dir2.x);
-        vec2 n0 = u_tach.xy + dir2 * (Ri + 3.0), n1 = u_tach.xy + dir2 * (R - 6.0);
-        float along = clamp((dot(d, dir2) - (Ri + 3.0)) / (R - Ri - 9.0), 0.0, 1.0);
+        vec2 n0 = u_tach.xy + dir2 * (Ri + 5.0), n1 = u_tach.xy + dir2 * (R - 6.0);
+        float along = clamp((dot(d, dir2) - (Ri + 5.0)) / (R - Ri - 11.0), 0.0, 1.0);
+        // the base: the ring and a short lip on it, joined smoothly (a soft union), in the ring's own silver, drawn over
+        // the band's inner edge and under the needle
+        {
+            vec2 l0 = u_tach.xy + dir2 * (Ri - 3.0), l1 = u_tach.xy + dir2 * (Ri + 4.0);
+            float dr = abs(r - Ri + 3.0) - 3.0, dl = segd(p, l0, l1) - 7.5;
+            float hk = clamp(0.5 + 0.5 * (dl - dr) / 5.0, 0.0, 1.0);
+            float du = mix(dl, dr, hk) - 5.0 * hk * (1.0 - hk);
+            vec3 ring = mix(vec3(0.3, 0.31, 0.33), vec3(0.72, 0.73, 0.76), clamp(0.5 - d.y / Ri * 0.5, 0.0, 1.0));
+            ring = mix(ring, vec3(0.8, 0.81, 0.84), 0.35);   // a touch brighter than the ring, so it reads where the ring is dim
+            float lipOnly = step(Ri - 1.0, r) * step(0.0, dot(d, dir2));
+            c *= 1.0 - 0.35 * cov(segd(p - vec2(2.0, 3.0), l0, l1) - 8.5) * lipOnly;
+            c = put(c, ring * (1.0 + 0.12 * clamp(-dot(d, nrm) / 4.5, -1.0, 1.0)), cov(du) * lipOnly);
+        }
         // (the owner's close-up: a fuller bar in a darker red, a soft red glow round it, barely narrowing to the tip)
         float wdt = mix(5.4, 4.0, along);
         float nd = segd(p, n0, n1);
         float side = dot(d, nrm);
         c *= 1.0 - 0.4 * cov(segd(p - vec2(2.0, 3.0), n0, n1) - wdt - 2.5);
-        c += vec3(0.75, 0.03, 0.03) * exp(-max(nd - wdt, 0.0) / 7.0) * 0.42;
+        c += vec3(0.75, 0.03, 0.03) * exp(-max(nd - wdt, 0.0) / 7.0) * 0.42 * smoothstep(0.0, 0.1, along);   // none over the base
         c = put(c, vec3(0.7, 0.02, 0.03), cov(nd - wdt));
         c = put(c, vec3(0.86, 0.08, 0.07), cov(abs(side) - wdt * 0.45) * cov(nd - wdt) * 0.6);
-        // the base: a silver tab across the ring, darker on its shaded side, with a red line where the pointer leaves it
-        // (kept small: subtle, but plain to see)
-        vec2 b0 = u_tach.xy + dir2 * (Ri - 9.0), b1 = u_tach.xy + dir2 * (Ri + 3.0);
-        float bd = segd(p, b0, b1);
-        c *= 1.0 - 0.4 * cov(segd(p - vec2(2.0, 3.0), b0, b1) - 6.0);
-        vec3 tab = mix(vec3(0.86, 0.87, 0.89), vec3(0.42, 0.43, 0.46), clamp(side / 5.0 * 0.5 + 0.5, 0.0, 1.0));
-        c = put(c, tab, cov(bd - 4.0));
-        c = put(c, vec3(0.08), cov(abs(bd - 4.0) - 0.5) * 0.7);
     }
     // bars
     for (int i = 0; i < 8; i++) {

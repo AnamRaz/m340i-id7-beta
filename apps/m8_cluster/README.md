@@ -57,11 +57,11 @@ Read the last line of the Settings tab on the M8 Cluster page. It says why nothi
 
 A second theme on the same page, dark and clean in the spirit of the R8's own sport view: one big round rev dial in
 the middle (big numbers on a grey scale with the marks on an outer track, a red zone from just before 7,000 rpm, a dark
-red needle from a small silver tab on the middle's ring, "1/min x 1000" curved round the middle, and the M tricolour,
+red needle whose base is a small lip on the middle's silver ring, "1/min x 1000" curved round the middle, and the M tricolour,
 the speed and a big gear in its black centre), rev numbers that grow as the needle reaches them, a rev-light ring round
 the centre that fills green up to 4,000 rpm, yellow up to 5,500 and red above, tire pressures round a car seen from
 above on the left, now playing with a seek bar on the right (oil, coolant and boost when nothing plays), oil
-temperature and boost along the bottom just above BMW's own strip, and thin coolant and fuel bars at the sides. The shift lights flash the rim and the ring
+temperature and boost along the bottom just above BMW's own strip, and thin fuel (left) and coolant (right) bars at the sides. The shift lights flash the rim and the ring
 red. Pick **R8 style** on the M8 Cluster page, for one drive mode or all of them. It is an original design with its own
 dial drawing and typeface (Saira, SIL
 Open Font License 1.1), with no Audi badges, typeface or artwork.

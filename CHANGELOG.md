@@ -63,9 +63,10 @@
 - R8 style: no drive mode under the gear, a smaller "RPM x 1000", and no range at the top or time and outside
   temperature at the bottom, since BMW's own strip shows them. The whole theme sits lower, down to BMW's strip,
   so it fills the screen instead of leaving a gap above the strip.
+- R8 style: fuel now sits on the left and coolant on the right, both bars a little smaller.
 - R8 style: the rev numbers 0 to 8 are a little smaller at rest and grow to full size as the needle reaches them.
-- R8 style, after the owner's photo of an R8's dial: a dark red needle with a soft glow that starts at a small silver
-  tab on the middle's ring (no cap in the centre), "1/min x 1000" curved round the top of the middle in a darker ring,
+- R8 style, after the owner's photo of an R8's dial: a dark red needle with a soft glow whose base is built into the
+  middle's silver ring, which swells into a small lip where the needle leaves it (no cap in the centre), "1/min x 1000" curved round the top of the middle in a darker ring,
   the marks on an outer track of their own, and the red zone (from just before the 7) as a deep red fill behind the
   numbers, darker inward, edged by a bright red arc, with red small marks and a white bold mark at each number. The BMW M tricolour and an M sit at the top of the middle, above
   the speed.
