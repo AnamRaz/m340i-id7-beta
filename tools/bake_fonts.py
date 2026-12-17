@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bake the HUD's bitmap font atlases from the TTFs in tools/fonts-src/ (Barlow, Michroma, Orbitron, DSEG7, Outfit).
+"""Bake the HUD's bitmap font atlases from the TTFs in tools/fonts-src/ (Barlow, Michroma, Orbitron, DSEG7, Outfit, Titillium Web).
 
     UV_CACHE_DIR=... uv run --no-project --with pillow python tools/bake_fonts.py [app_id ...]
 
@@ -271,14 +271,15 @@ M8_FONTS = [
     ('m_np_small', 'Barlow-Medium.ttf', 22, ASCII),          # now playing: the artist and the times
     # the top badge, LEGGY (M8 Cluster 1.2.0): Metal Mania, a free heavy-metal style face (OFL), spaced out by the widget
     ('m_leggy', 'MetalMania-Regular.ttf', 60, 'LEGY'),
-    # R8 style (M8 Cluster 1.2.0): Outfit upright for the dial's big numbers, the speed and the gear; Barlow for the small print
-    ('lx_num', 'Outfit[wght].ttf', 96, DIGITS, 0, [650]),
-    ('lx_speed', 'Outfit[wght].ttf', 112, DIGITS + '-', 0, [600]),
-    ('lx_gear', 'Outfit[wght].ttf', 70, DIGITS + 'PRNDSM-', 0, [600]),
-    ('lx_head', 'Barlow-Medium.ttf', 32, ASCII),
-    ('lx_small', 'Barlow-Medium.ttf', 22, ASCII),
-    ('lx_val', 'BarlowSemiCondensed-Medium.ttf', 36, DIGITS + '.-:'),
-    ('lx_unit', 'Barlow-Medium.ttf', 24, LOWER + UPPER + '°/%.'),
+    # R8 style (M8 Cluster 1.2.0): Titillium Web (SIL OFL 1.1), SemiBold for the dial's big numbers, Regular for the
+    # speed, the gear and the readouts, Light for the headings and the units
+    ('lx_num', 'TitilliumWeb-SemiBold.ttf', 100, DIGITS),
+    ('lx_speed', 'TitilliumWeb-Regular.ttf', 128, DIGITS + '-'),
+    ('lx_gear', 'TitilliumWeb-Regular.ttf', 76, DIGITS + 'PRNDSM-'),
+    ('lx_head', 'TitilliumWeb-Light.ttf', 36, ASCII),
+    ('lx_small', 'TitilliumWeb-Regular.ttf', 24, ASCII),
+    ('lx_val', 'TitilliumWeb-Regular.ttf', 38, DIGITS + '.-:'),
+    ('lx_unit', 'TitilliumWeb-Light.ttf', 26, LOWER + UPPER + '°/%.'),
 ]
 FONTS = {'idrive_hud_widgets': HUD_FONTS, 'cluster_themes': CLUSTER_FONTS, 'm8_cluster': M8_FONTS}
 PAD = 2

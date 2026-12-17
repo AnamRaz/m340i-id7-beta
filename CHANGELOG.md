@@ -46,6 +46,6 @@
   the drive mode in its black centre), tire pressures round a car seen from above on the left, now playing with a
   seek bar on the right (oil, coolant and boost when nothing plays), a slim bottom strip with oil temperature, the
   time, the outside temperature and boost, and thin coolant and fuel bars at the sides. Pick it on the M8 Cluster
-  page. An original design with its own dial drawing and typefaces (Outfit and Barlow, SIL Open Font License 1.1),
+  page. An original design with its own dial drawing and typeface (Titillium Web, SIL Open Font License 1.1),
   with no Audi badges, typeface or artwork.
 

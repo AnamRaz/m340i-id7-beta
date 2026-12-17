@@ -61,7 +61,8 @@ the drive mode in its black centre), tire pressures round a car seen from above 
 bar on the right (oil, coolant and boost when nothing plays), a slim bottom strip with the oil temperature, the time,
 the outside temperature and boost, and thin coolant and fuel bars at the sides. The shift lights light the dial's rim
 red. Pick **R8 style** on the M8 Cluster page, for one drive mode or all of them. It is an original design with its own
-dial drawing and typefaces (Outfit and Barlow), with no Audi badges, typeface or artwork.
+dial drawing and typeface (Titillium Web, SIL
+Open Font License 1.1), with no Audi badges, typeface or artwork.
 
 ## Defaults for this car
 
