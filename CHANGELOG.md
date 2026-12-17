@@ -71,3 +71,15 @@
   numbers, darker inward, edged by a bright red arc, with red small marks and a white bold mark at each number. The BMW M tricolour and an M sit at the top of the middle, above
   the speed, as slim neon outlines. The rings are polished metal with crisp edges and catches of light, and the
   green, yellow and red rev ring is gone from this style (the shift lights still flash the rim).
+
+## M8 Cluster 1.4.0 (Dec 17, 2026)
+
+- R8 style: no M tricolour or M in the middle, so the black centre holds only the speed and the gear.
+- R8 style: the tire and now playing panels are a little narrower (466 to 420 px), and the rev dial is bigger
+  (radius 288 to 380 px) and sits lower, reaching down to just above BMW's strip, so more of its ring shows.
+- R8 style: a slim line along the top, as on the R8: the time and the outside temperature left of the dial, the range
+  right of it, over the thin rule that separates them from the panels, as far out as the car's hood leaves visible.
+  Oil temperature and boost stay along the bottom.
+- R8 style: BMW's own time, range and outside temperature in its bottom strip are covered, since the top line shows
+  them; the gear letter, the seat-belt light and the drive programme block stay BMW's. New setting "R8 style: hide
+  BMW's time, range and outside temperature in the bottom strip" (on); switch it off if BMW draws a black box.

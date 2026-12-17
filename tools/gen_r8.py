@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-gen_r8.py - writes apps/m8_cluster/hud/layouts/r8.json, the R8-style theme (M8 Cluster 1.3.0).
+gen_r8.py - writes apps/m8_cluster/hud/layouts/r8.json, the R8-style theme (M8 Cluster 1.4.0).
 
 An original layout in the spirit of a mid-engine supercar's sport view, kept dark, clean and muted: one big
 round rev counter in the middle (a black centre with the speed and the gear, a wide grey scale with big
 numbers, a red zone and a slim red needle), the tire pressures round a car seen from above on the left, now
 playing with a seek bar on the right (the engine readouts while nothing plays or after the BC button), a
-slim bottom strip with the oil temperature and boost (BMW's own strip under it has the time, range and outside
-temperature), and thin upright bars for
+slim bottom strip with the oil temperature and boost, a slim top line with the time and the range, and thin
+upright bars for
 the fuel (left) and the coolant (right). It is drawn by its own shader (lxdash, fed as the Apex dash, cdash),
 in Saira (SIL OFL 1.1); no maker's logo, badge or artwork.
 
@@ -20,22 +20,24 @@ import os
 OUT = os.path.join(os.path.dirname(__file__), '..', 'apps', 'm8_cluster', 'hud', 'layouts', 'r8.json')
 
 # the dial: centre, outer radius, band; 0 rpm at START deg (clockwise from 3 o'clock), SWEEP deg to 8000
-CX, CY, R, BAND = 960, 296, 288, 126
+# 1.4.0: bigger (R 288 to 380) and lower, so more of the ring shows, as on the owner's R8 reference
+CX, CY, R, BAND = 960, 386, 380, 166
 RI = R - BAND
 START, SWEEP, THOUS = 150, 240, 8
-NUM_R = R - 66            # the numbers' ring, in the band inside the marks
-FOOT = 552                # the bottom strip's top: the dial is cut flat here
+NUM_R = R - 87            # the numbers' ring, in the band inside the marks
+FOOT = 552                # the bottom strip's top rule
+TOP = 8                   # the top line's values (before DY), just over the header rule
+DIAL_FOOT = 612           # the dial is cut flat here (before DY), just above BMW's strip
 # 1.3.0: the whole theme sits this much lower, so it reaches down to BMW's strip instead of leaving a gap above it
 DY = 44
 # the rev numbers grow as the needle nears them: this much of their size at rest, full size with the needle on them,
 # growing over this many rpm either side
 GROW_SMALL, GROW_REACH = 0.72, 1000
-# the M tricolour's top-left and scale (before DY), in the black centre above the speed; the M beside it
-MARK_S = 1.6
-MARK_X, MARK_Y = CX - 53, CY - 141
-LX, RX = 344, 1576        # the side panels' middles
-PL, PR = 110, 1344        # the side panels' outer edges (466 wide)
-PW = 466
+# 1.4.0: no M badge in the black centre (the owner's ask: keep it empty)
+# 1.4.0: the side panels a little narrower (466 to 420), leaving room for the bigger dial
+PW = 420
+PL, PR = 110, 1810 - 420  # the left panel's outer edge, the right panel's inner edge
+LX, RX = PL + PW // 2, PR + PW // 2   # the side panels' middles
 
 WHITE = [236, 238, 242, 255]
 DIM = [146, 149, 156, 255]
@@ -82,18 +84,16 @@ def main():
         {'x': 1876, 'y': 470, 'w': 210, 'signal': 'coolant', 'min': 40, 'max': 130, 'red': 0.875, 'h': 18, 'style': 'stack'},
     ]
     lines = [
-        [140, 64, 690, 64], [1230, 64, 1780, 64],                 # the header rule, broken round the dial
-        [PL, 190, PL + PW, 190], [PL + PW + 30, 136, PL + PW + 30, 470],   # tyres: under the heading, the divider
-        [PR, 190, PR + PW, 190], [PR - 30, 136, PR - 30, 470],              # now playing: the same, mirrored
-        [100, FOOT, 640, FOOT], [1280, FOOT, 1820, FOOT],          # the bottom strip's top rule
+        [140, 64, 670, 64], [1250, 64, 1780, 64],                 # the header rule, broken round the dial
+        [PL, 190, PL + PW, 190], [PL + PW + 20, 136, PL + PW + 20, 470],   # tyres: under the heading, the divider
+        [PR, 190, PR + PW, 190], [PR - 20, 136, PR - 20, 470],              # now playing: the same, mirrored
+        [100, FOOT, 580, FOOT], [1340, FOOT, 1820, FOOT],          # the bottom strip's top rule (1.4.0: shorter, round the bigger dial)
     ]
     W.append({'id': 'dash', 'type': 'cdash', 'shader': 'lxdash', 'class': 'content', 'z': 1, 'x': 0, 'y': 0, 'w': 1920, 'h': 660,
-              'tach': [CX, CY, R, BAND, START, SWEEP, THOUS], 'zones': [6800, 6800], 'panels': [100, 1820, 112, FOOT],
+              'tach': [CX, CY, R, BAND, START, SWEEP, THOUS], 'zones': [6800, 6800], 'panels': [100, 1820, 112, DIAL_FOOT],
               'bars': bars, 'lines': lines, 'glow': [0, 0, 0, 0], 'car': [LX, 330, 52, 106], 'carAlways': True,
               'hole': [CX - RI + 6, CY - RI + 6, 2 * RI - 12, 2 * RI - 12], 'holeWhen': 'mapUp', 'holeInset': 0,
-              'holeFeather': 24, 'holeFoot': 1,
-              # the M tricolour at the top of the black centre (top-left x, y, scale; the bars are 52 x 20 at scale 1)
-              'mark': [MARK_X, MARK_Y, MARK_S]})
+              'holeFeather': 24, 'holeFoot': 1})
 
     # the rev counter's big numbers, 0..8, in the band (the red block starts just before the 7, so the 7 sits in it, as
     # the photo's 9 does)
@@ -108,9 +108,7 @@ def main():
     hide = '!mapUp'
     W.append(dict(text('rpm_u', CX - 120, CY - RI - 34, 240, 0, '1/min x 1000', 'lx_tiny', [170, 173, 180, 255], rate=2000),
                   h=48, arc=[120, RI + 34, RI + 11], spacing=0.5))
-    # the black centre: the M tricolour and an M on top (the dash draws the bars), the speed and its unit, the gear big
-    # (no drive mode: BMW's strip has it)
-    # (the M is drawn by the dash with the stripes, as neon outlines: 1.3.0)
+    # the black centre: the speed and its unit, the gear big (no drive mode: BMW's strip has it; no badge: 1.4.0)
     W.append(text('speed_u', CX - 80, CY - 32, 160, 0, '{{u:speed}}', 'lx_small', WHITE, rate=2000, toggle=hide))
     W.append(text('speed', CX - 150, CY - 62 - CELL['lx_speed'] / 2, 300, 0, '{{speed}}', 'lx_speed', WHITE, rate=45, own=True, conn=2, toggle=hide))
     W.append(text('gear', CX - 90, CY + 44 - CELL['lx_gear'] / 2, 180, 0, '{{gearnum}}', 'lx_gear', WHITE, rate=45, own=True, conn=2, toggle=hide,
@@ -126,9 +124,9 @@ def main():
     W.append(icon('tyre_car', 'carTop', LX - 58, 222, 116, 216))
     for k, (side, y) in {'FL': ('l', 246), 'FR': ('r', 246), 'RL': ('l', 366), 'RR': ('r', 366)}.items():
         if side == 'l':
-            vx, ux, ax = LX - 210, LX - 120, 'right'
+            vx, ux, ax = LX - 196, LX - 106, 'right'
         else:
-            vx, ux, ax = LX + 84, LX + 174, 'left'
+            vx, ux, ax = LX + 72, LX + 162, 'left'
         W.append(text('tp_' + k, vx, y, 86, 30, '{{tyreP:%s}}' % k, 'lx_val', GREEN, align='right', rate=1000))
         W.append(text('tpu_' + k, ux, y + 3, 50, 29, '{{u:pressure}}', 'lx_unit', GREEN, align='left', rate=2000))
         W.append(text('tt_' + k, vx, y + 34, 86, 30, '{{tyreT:%s}}' % k, 'lx_val', WHITE, align='right', rate=1000))
@@ -143,18 +141,29 @@ def main():
     rows = [('Oil', '{{oil}}', '{{u:temp}}'), ('Coolant', '{{coolant}}', '{{u:temp}}'), ('Boost', '{{boost}}', '{{u:boostLc}}')]
     for i, (lab, val, unit) in enumerate(rows):
         y = 230 + i * 70
-        W.append(text('eng_l%d' % i, PR + 40, y + 2, 180, 27, lab, 'lx_small', DIM, align='left', conn=1, showWhen=eng, rate=2000))
-        W.append(text('eng_v%d' % i, PR + 230, y, 120, 30, val, 'lx_val', WHITE, align='right', conn=1, showWhen=eng, rate=200))
-        W.append(text('eng_u%d' % i, PR + 358, y + 3, 70, 29, unit, 'lx_unit', DIM, align='left', conn=1, showWhen=eng, rate=2000))
+        W.append(text('eng_l%d' % i, PR + 30, y + 2, 180, 27, lab, 'lx_small', DIM, align='left', conn=1, showWhen=eng, rate=2000))
+        W.append(text('eng_v%d' % i, PR + 200, y, 120, 30, val, 'lx_val', WHITE, align='right', conn=1, showWhen=eng, rate=200))
+        W.append(text('eng_u%d' % i, PR + 328, y + 3, 70, 29, unit, 'lx_unit', DIM, align='left', conn=1, showWhen=eng, rate=2000))
 
-    # the bottom strip: oil temperature under its bar, boost under its bar (the time, range and outside temperature are
-    # in BMW's own strip right under it)
+    # the bottom strip: oil temperature under its bar, boost under its bar
     W.append(text('oil_v', 188, 568, 100, 30, '{{oil}}', 'lx_val', WHITE, align='right'))
     W.append(text('oil_u', 292, 571, 40, 29, '{{u:temp}}', 'lx_unit', WHITE, align='left', rate=2000))
     W.append(icon('oil_i', 'oilcan', 344, 568, 52, 30, DIM))
     W.append(icon('boost_i', 'turbo', 1540, 568, 32, 32, DIM))
     W.append(text('boost_v', 1584, 568, 90, 30, '{{boost}}', 'lx_val', WHITE, align='right', rate=200))
     W.append(text('boost_u', 1678, 571, 50, 29, '{{u:boostLc}}', 'lx_unit', WHITE, align='left', rate=2000))
+
+    # the top line (1.4.0, the owner's ask, as on the R8): the time and the outside temperature left of the dial, the range
+    # right of it, above the header rule that separates them from the panels. They sit as far out as the car's hood allows
+    # (visible.js HOOD: further out the hood hides y 52 on the car). BMW's own time, range and outside temperature in its
+    # strip are covered ("hideStripInfo").
+    W.append(text('top_time', 410, TOP, 120, 30, '{{time}}', 'lx_val', WHITE, align='right', rate=1000))
+    W.append(text('top_ampm', 534, TOP + 3, 40, 29, '{{ampmLc}}', 'lx_unit', WHITE, align='left', rate=1000))
+    W.append(text('top_out', 584, TOP, 90, 30, '{{ambientN}}', 'lx_val', WHITE, align='right', rate=1000))
+    W.append(text('top_out_u', 678, TOP + 3, 40, 29, '{{u:temp}}', 'lx_unit', WHITE, align='left', rate=2000))
+    W.append(icon('top_range_i', 'fuel', 1290, TOP, 30, 30, DIM))
+    W.append(text('top_range', 1328, TOP, 100, 30, '{{range}}', 'lx_val', WHITE, align='right', rate=1000))
+    W.append(text('top_range_u', 1432, TOP + 3, 40, 29, '{{u:distLc}}', 'lx_unit', WHITE, align='left', rate=2000))
 
     # the side bars' ends: E / F by the fuel (left), C / H by the coolant (right)
     W.append(text('fuel_f', 26, 226, 36, 27, 'F', 'lx_small', DIM, rate=2000))
@@ -176,28 +185,29 @@ def main():
     d['lines'] = [[l[0], l[1] + DY, l[2], l[3] + DY] for l in d['lines']]
     d['car'][1] += DY
     d['hole'][1] += DY
-    d['mark'][1] += DY
 
     # BMW's bottom strip: left clear by default ("keepStrip"); covered and redrawn with it off
     W += [
         # BMW's drive mode words (SPORT INDIVIDUAL) beside its gear letter, covered unless "Hide BMW's drive mode words" is off
         {'id': 'mode_cover', 'type': 'fill', 'class': 'content', 'z': 0, 'x': 1214, 'y': 660, 'w': 160, 'h': 60, 'color': 'bg',
          'toggle': 'hideDriveMode'},
+        # 1.4.0: BMW's time (far left), range (left of the middle) and outside temperature (right) covered, since the top line
+        # shows them, unless "Hide BMW's time, range and outside temperature" is off
+        {'id': 'time_cover', 'type': 'fill', 'class': 'content', 'z': 0, 'x': 40, 'y': 660, 'w': 320, 'h': 60, 'color': 'bg',
+         'toggle': 'hideStripInfo'},
+        {'id': 'range_cover', 'type': 'fill', 'class': 'content', 'z': 0, 'x': 760, 'y': 660, 'w': 320, 'h': 60, 'color': 'bg',
+         'toggle': 'hideStripInfo'},
+        {'id': 'out_cover', 'type': 'fill', 'class': 'content', 'z': 0, 'x': 1560, 'y': 660, 'w': 300, 'h': 60, 'color': 'bg',
+         'toggle': 'hideStripInfo'},
         {'id': 'strip_cover_l', 'type': 'fill', 'class': 'content', 'z': 0, 'x': 0, 'y': 660, 'w': 1214, 'h': 60, 'color': 'bg', 'stripRow': 'l'},
         {'id': 'strip_cover_r', 'type': 'fill', 'class': 'content', 'z': 0, 'x': 1525, 'y': 660, 'w': 395, 'h': 60, 'color': 'bg', 'stripRow': 'r'},
-        dict(text('strip_time', 120, 676, 120, 30, '{{time}}', 'lx_val', WHITE, align='right', rate=1000), z=3, stripRow='l'),
-        dict(text('strip_ampm', 244, 679, 40, 29, '{{ampmLc}}', 'lx_unit', WHITE, align='left', rate=1000), z=3, stripRow='l'),
-        dict(text('strip_range', 830, 676, 120, 30, '{{range}}', 'lx_val', WHITE, align='right', rate=1000), z=3, stripRow='l'),
-        dict(text('strip_range_u', 954, 679, 40, 29, '{{u:distLc}}', 'lx_unit', WHITE, align='left', rate=2000), z=3, stripRow='l'),
-        dict(text('strip_out', 1640, 676, 90, 30, '{{ambientN}}', 'lx_val', WHITE, align='right', rate=1000), z=3, stripRow='r'),
-        dict(text('strip_out_u', 1734, 679, 40, 29, '{{u:temp}}', 'lx_unit', WHITE, align='left', rate=2000), z=3, stripRow='r'),
     ]
 
     lay = {
         'schemaVersion': 2, 'name': 'R8', 'theme': 'apex',
-        '_about': 'M8 Cluster 1.3.0: the R8-style theme, made by tools/gen_r8.py (edit that, not this file). An original '
+        '_about': 'M8 Cluster 1.4.0: the R8-style theme, made by tools/gen_r8.py (edit that, not this file). An original '
                   'layout drawn by its own shader (lxdash, fed as the Apex dash): one big round rev counter, tires on the '
-                  'left, now playing with a seek bar on the right, a slim bottom strip, fuel (left) and coolant (right) at the sides. '
+                  'left, now playing with a seek bar on the right, oil and boost along the bottom, the time and range along the top, fuel (left) and coolant (right) at the sides. '
                   'No maker logos or artwork.',
         'widgets': W,
     }
