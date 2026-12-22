@@ -2,7 +2,7 @@
 
 Redraws the G20 M340i's instrument cluster in an M8-style layout: two glass rev blades (0 to 7,000 rpm), the gear
 in the middle with the speed under it, tire pressures and temperatures on the left (or boost, coolant, oil and
-intake), now playing (with a seek bar) or the drive mode rows on the right, fuel and oil temperature dials in the bottom corners,
+intake), now playing (with a seek bar) or the drive mode rows on the right, fuel and oil temperature dials in the bottom corners (a warm engine reads mid-dial, as on BMW's own gauge),
 a clear top, and BMW's own bottom bar left showing.
 
 It is a modified copy of bimmer-lab's Cluster Themes 0.37.9 (MIT, see NOTICE). It only reads signals; it never

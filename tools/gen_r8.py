@@ -54,6 +54,25 @@ for _f in ('lx_num', 'lx_speed', 'lx_gear', 'lx_head', 'lx_small', 'lx_val', 'lx
         CELL[_f] = json.load(_fh)['cellHeight']
 
 
+# 1.5.0 (the owner's ask: the bars read near hot while BMW's own coolant gauge sits mid): each temperature's normal
+# band "mid" (deg C) fills the middle of its bar (hud.js gaugeFrac), as BMW's gauge holds its needle mid when warm.
+# B58 (M340i): coolant runs about 90 (Sport) to 113 (Eco Pro, hot day), oil about 100 to 120. Red from oil 135 and
+# coolant 122, placed the same way.
+OIL_MID, COOL_MID = [100, 120], [90, 113]
+
+
+def _frac(lo, hi, mid, v):
+    if v < mid[0]:
+        return 0.46 * (v - lo) / (mid[0] - lo)
+    if v <= mid[1]:
+        return 0.46 + 0.08 * (v - mid[0]) / (mid[1] - mid[0])
+    return 0.54 + 0.46 * (v - mid[1]) / (hi - mid[1])
+
+
+OIL_RED = round(_frac(50, 150, OIL_MID, 135), 3)
+COOL_RED = round(_frac(40, 130, COOL_MID, 122), 3)
+
+
 def text(id_, x, y, w, h, t, font, color=WHITE, align='center', **kw):
     h = CELL.get(font, h)
     d = {'id': id_, 'type': 'text', 'z': 5, 'x': int(round(x)), 'y': int(round(y)), 'w': w, 'h': h, 'text': t,
@@ -76,12 +95,12 @@ def main():
         {'x': PR + 16, 'y': 396, 'w': PW - 40, 'signal': 'mediaPct', 'min': 0, 'max': 100, 'red': 1, 'h': 4,
          'style': 'seek', 'showWhen': np},
         # the bottom strip: oil temperature (left) and boost (right), segmented, on the strip's top rule
-        {'x': 128, 'y': FOOT, 'w': 300, 'signal': 'oil', 'min': 50, 'max': 150, 'red': 0.8, 'h': 6},
+        {'x': 128, 'y': FOOT, 'w': 300, 'signal': 'oil', 'min': 50, 'max': 150, 'mid': OIL_MID, 'red': OIL_RED, 'h': 6},
         {'x': 1492, 'y': FOOT, 'w': 300, 'signal': 'boost', 'min': 0, 'max': 1.4, 'red': 1, 'h': 6},
         # the sides: coolant (C to H, red at the top) and fuel (E to F, red at the bottom), short dashes upright
         # (1.3.0, the owner's ask: fuel on the left, coolant on the right, both a little smaller)
         {'x': 44, 'y': 470, 'w': 210, 'signal': 'fuel', 'min': 0, 'max': 1, 'red': -0.125, 'h': 18, 'style': 'stack'},
-        {'x': 1876, 'y': 470, 'w': 210, 'signal': 'coolant', 'min': 40, 'max': 130, 'red': 0.875, 'h': 18, 'style': 'stack'},
+        {'x': 1876, 'y': 470, 'w': 210, 'signal': 'coolant', 'min': 40, 'max': 130, 'mid': COOL_MID, 'red': COOL_RED, 'h': 18, 'style': 'stack'},
     ]
     lines = [
         [140, 64, 670, 64], [1250, 64, 1780, 64],                 # the header rule, broken round the dial
@@ -205,7 +224,7 @@ def main():
 
     lay = {
         'schemaVersion': 2, 'name': 'R8', 'theme': 'apex',
-        '_about': 'M8 Cluster 1.4.0: the R8-style theme, made by tools/gen_r8.py (edit that, not this file). An original '
+        '_about': 'M8 Cluster 1.5.0: the R8-style theme, made by tools/gen_r8.py (edit that, not this file). An original '
                   'layout drawn by its own shader (lxdash, fed as the Apex dash): one big round rev counter, tires on the '
                   'left, now playing with a seek bar on the right, oil and boost along the bottom, the time and range along the top, fuel (left) and coolant (right) at the sides. '
                   'No maker logos or artwork.',

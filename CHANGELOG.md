@@ -83,3 +83,11 @@
 - R8 style: BMW's own time, range and outside temperature in its bottom strip are covered, since the top line shows
   them; the gear letter, the seat-belt light and the drive programme block stay BMW's. New setting "R8 style: hide
   BMW's time, range and outside temperature in the bottom strip" (on); switch it off if BMW draws a black box.
+
+## M8 Cluster 1.5.0 (Dec 22, 2026)
+
+- Oil and coolant temperatures read like BMW's own gauge: a warm engine sits in the middle instead of near hot. Each
+  gauge has a normal band that always fills its middle: coolant 90 to 113 °C, oil 100 to 120 °C (B58 running
+  temperatures). Below the band the gauge climbs from cold to the middle; above it, it climbs to hot. Applies to the
+  R8 style's oil bar and coolant bar and the M8 style's oil dial. The R8 bars' red zones now start at oil 135 °C and
+  coolant 122 °C. The readout numbers are unchanged. Idea after supercrossed's Artura Cluster (MIT).

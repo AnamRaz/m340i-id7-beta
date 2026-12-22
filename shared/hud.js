@@ -676,6 +676,21 @@ function changes(was, now, w, h) {
 }
 function rgba(c) { return [c[0] / 255, c[1] / 255, c[2] / 255, (c[3] === undefined ? 255 : c[3]) / 255]; }
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
+/**
+ * M8 Cluster 1.5.0: where a temperature sits on a bar or dial, 0..1, from its "min" / "max" and, when it has one, its
+ * normal band "mid" [lo, hi] (deg C), which always fills the middle (0.46..0.54), as BMW's own coolant gauge holds its
+ * needle mid across the warm range; below the band min..lo fills 0..0.46, above it hi..max fills 0.54..1. Without
+ * "mid", a straight line from min to max (as before). The idea after supercrossed's Artura Cluster (place(), MIT).
+ */
+const MID_LO = 0.46, MID_HI = 0.54;
+function gaugeFrac(g, v) {
+    if (!g || !isNum(v)) return 0;
+    const m = g.mid, c = (k) => Math.min(1, Math.max(0, k));
+    if (!Array.isArray(m) || !(m[0] > g.min && m[1] > m[0] && g.max > m[1])) return c((v - g.min) / (g.max - g.min));
+    if (v < m[0]) return c(MID_LO * (v - g.min) / (m[0] - g.min));
+    if (v <= m[1]) return MID_LO + (MID_HI - MID_LO) * (v - m[0]) / (m[1] - m[0]);
+    return c(MID_HI + (1 - MID_HI) * (v - m[1]) / (g.max - m[1]));
+}
 
 class HudApp {
     constructor(ctx) {
@@ -4805,7 +4820,7 @@ class HudApp {
             const rpm = this._raw('rpm');
             // a bar's "showWhen" (R8's song seek bar: "media&!bcAlt"): gone, track and all, while it doesn't hold
             const bars = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const b = this._barsOf(w)[i]; return b && (!b.toggle || this._toggleOn(b.toggle)) && (!b.showWhen || this._shownNow(b)) ? b : null; });
-            const bv = bars.map((b) => { const v = b && b.signal ? this._raw(b.signal) : null; return isNum(v) ? q((v - b.min) / (b.max - b.min)) : 0; });
+            const bv = bars.map((b) => { const v = b && b.signal ? this._raw(b.signal) : null; return isNum(v) ? q(gaugeFrac(b, v)) : 0; });
             const rv = isNum(rpm) ? q(rpm / (T[6] * 1000)) : 0;
             // the tyre panel's tyres: 0 no reading, 1 fine, 2 low (under "tyreLow" psi, 33, as shown: rounded)
             const low = isNum(w.tyreLow) ? w.tyreLow : 33;
@@ -4860,7 +4875,7 @@ class HudApp {
         } else if (w.type === 'mdash') {
             const vals = x.gauges.map(([u, G]) => {
                 const v = G.signal ? this._raw(G.signal) : null;
-                return [u, G, isNum(v) ? Math.round(Math.min(1, Math.max(0, (v - G.min) / (G.max - G.min))) * 200) / 200 : 0];
+                return [u, G, isNum(v) ? Math.round(gaugeFrac(G, v) * 200) / 200 : 0];
             });
             // the setup level bars: the segment at round(signal) is lit (1-based; 0 = none)
             const lit = [0, 1, 2, 3].map((i) => {
