@@ -83,3 +83,13 @@
 - R8 style: BMW's own time, range and outside temperature in its bottom strip are covered, since the top line shows
   them; the gear letter, the seat-belt light and the drive programme block stay BMW's. New setting "R8 style: hide
   BMW's time, range and outside temperature in the bottom strip" (on); switch it off if BMW draws a black box.
+
+## BMW Cluster 1.0.0 (Dec 23, 2026)
+
+- New app next to M8 Cluster: Artura Cluster's looks and settings menu, with the M8 and R8 looks added.
+- Music for the left panel: the song, the artist, a progress line and the times (the car gives apps no album art).
+- Rev needle "As M8 and R8" (the default): M8 Cluster's revs, ahead of the car's readings and to the new gear's revs as a
+  shift starts, sent 60 times a second. On the bench a quick rev match lands as fast as Artura's own needle without its
+  700 to 1,100 rpm swing past.
+- kit/: Artura Cluster's car.js (poll between readings), display.js, mgu.js, hu-stub.js and build.py, which M8 Cluster
+  also builds and runs with.
