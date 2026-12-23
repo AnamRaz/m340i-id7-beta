@@ -135,7 +135,10 @@ setInterval(() => {
     }
     // tyres (TPMS, the fields the car answers a read with): pressure in 0.1 bar, temperature raw - 40 C; the rear pair a notch higher
     const tp = Math.round(num('tyreP', 2.3) * 10), tt = Math.round(num('tyreT', 24) + 40);
-    hu.feed('de.bmw.infotainment.vehicle.TPMS', 'statusTyrePressure', { actualValuePressureTyreFLH: tp, actualValuePressureTyreFRH: tp, actualValuePressureTyreRLH: tp + 2, actualValuePressureTyreRRH: tp + 2 });
+    // "tyres": { FL, FR, RL, RR } in bar, each its own (else tyreP for all, the rear a notch higher)
+    const ty = manual.tyres && typeof manual.tyres === 'object' ? manual.tyres : null, at = (c, d) => (ty && typeof ty[c] === 'number' ? Math.round(ty[c] * 10) : d);
+    hu.feed('de.bmw.infotainment.vehicle.TPMS', 'statusTyrePressure', { actualValuePressureTyreFLH: at('FL', tp), actualValuePressureTyreFRH: at('FR', tp), actualValuePressureTyreRLH: at('RL', tp + 2), actualValuePressureTyreRRH: at('RR', tp + 2) });
+    if (ty && ty.target) hu.feed('de.bmw.infotainment.vehicle.TPMS', 'statusTargetTyrePressure', { targetPressureTyreFLH: Math.round(ty.target[0] * 10), targetPressureTyreFRH: Math.round(ty.target[0] * 10), targetPressureTyreRLH: Math.round(ty.target[1] * 10), targetPressureTyreRRH: Math.round(ty.target[1] * 10) });
     hu.feed('de.bmw.infotainment.vehicle.TPMS', 'statusTyreTemperature', { actualValueTemperatureTyreFLH: tt, actualValueTemperatureTyreFRH: tt, actualValueTemperatureTyreRLH: tt + 3, actualValueTemperatureTyreRRH: tt + 3 });
 }, 50);
 

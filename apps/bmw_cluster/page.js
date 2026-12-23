@@ -17,6 +17,7 @@ const G = require('./kit/gauges');
 const themes = require('./kit/themes');
 const styles = require('./styles');
 const gauges = require('./gauges');
+const tyreBand = require('./tyre_band');
 const tz = require('./tz');
 const { now: time } = require('./clock');
 
@@ -30,7 +31,7 @@ const TAB_STEP = TABS.length > 7 ? 58 : 66, TAB_H = TABS.length > 7 ? 52 : 58;
 const MINE = ['my1', 'my2', 'my3'];
 const SLOT_NAMES = { bar1: 'Bar 1', bar2: 'Bar 2', bar3: 'Bar 3 (wide)', bar4: 'Bar 4 (wide)', read1: 'Readout left', read2: 'Readout right', list1: 'My list 1', list2: 'My list 2', list3: 'My list 3', list4: 'My list 4', list5: 'My list 5' };
 const ENGINE = ['redline', 'yellowBefore', 'cutPast', 'shiftBefore', 'shiftFrom', 'shiftStyle', 'shiftRow', 'coldGuard', 'powerArc', 'engineKw', 'engineNm', 'boostMax', 'boostFx', 'tankLitres', 'fuelRow'];
-const WARN = ['warnOil', 'normOilLo', 'normOilHi', 'warnTrans', 'tyreFront', 'warnCoolant', 'normWaterLo', 'normWaterHi', 'warnIntake', 'tyreRear'];
+const WARN = ['warnOil', 'normOilLo', 'normOilHi', 'warnTrans', 'tyreFront', 'tyreOrange', 'warnCoolant', 'normWaterLo', 'normWaterHi', 'warnIntake', 'tyreRear', 'tyreRed'];
 const GENERAL = ['units', 'pressUnit', 'powerUnit', 'clock', 'timeZone', 'centre', 'needle', 'rate', 'sweep', 'turnArrows', 'cruise', 'show48', 'gFlip', 'cameraNotch', 'keepStrip', 'hideGear', 'autoStart', 'demo'];
 const hex = (c) => '#' + c.map((v) => (v < 16 ? '0' : '') + Math.round(v).toString(16)).join('');
 
@@ -73,6 +74,7 @@ class Page {
         if (/^norm/.test(k) && u.system !== 'us') return v + ' °C';
         if (/^(warn|norm)/.test(k)) return gauges.text('temp', v, u).join(' ');
         if (k === 'tyreFront' || k === 'tyreRear') return v ? gauges.text('press', v, u).join(' ') : 'What the car asks for';
+        if (k === 'tyreOrange' || k === 'tyreRed') return gauges.text('press', v, u).join(' ') + ' under';
         if (k === 'peakHold') return !v ? 'Until you reset them' : v < 60 ? v + ' seconds' : v === 60 ? '1 minute' : v / 60 + ' minutes';
         if (k === 'yellowBefore') return v ? 'From ' + (this.get('redline') - v) + ' rpm' : 'Off';
         if (k === 'cutPast') return v < 0 ? 'Not shown' : this.get('redline') + v + ' rpm';
@@ -209,7 +211,7 @@ class Page {
             box(cv, gx, y, cw, ch, on);
             cv.text(g.name, gx + 18, y + ch / 2 + 7, 18, '#ffffff', { font: on ? 'bold' : 'label', literal: true });
             const none = r.state === 'none', wait = none && (g.need || []).length && !g.need.some((n) => feed.silent(n)) && time() - this.askT < 15000;
-            cv.text(none && /^sprint/.test(id) ? 'no run yet' : none ? (wait ? 'asking the car' : 'no data from the car') : r.text + (r.unit[0] === '°' || r.unit === '%' ? '' : ' ') + r.unit, gx + cw - 18, y + ch / 2 + 7, none ? 15 : 20, none ? C.label : r.state === 'hot' ? '#ff5a4a' : r.state === 'warn' ? '#ffd000' : r.state === 'cold' ? '#4fb4ff' : C.onHi,
+            cv.text(none && /^sprint/.test(id) ? 'no run yet' : none ? (wait ? 'asking the car' : 'no data from the car') : r.text + (r.unit[0] === '°' || r.unit === '%' ? '' : ' ') + r.unit, gx + cw - 18, y + ch / 2 + 7, none ? 15 : 20, none ? C.label : r.state === 'hot' ? '#ff5a4a' : r.state === 'warn' ? '#ffd000' : r.state === 'mid' ? '#ff8c1a' : r.state === 'good' ? '#40dc68' : r.state === 'cold' ? '#4fb4ff' : C.onHi,
                 { align: 'right', font: none ? 'label' : 'bold', literal: true });
             cv.target(gx, y, cw, ch, () => this.set(this.slot, id), 'value:' + id, 12);
         });
@@ -257,13 +259,14 @@ class Page {
     warningsTab(cv, bottom) {
         this.rows(cv, bottom, WARN, 'Blue while it warms up, yellow a little before the limit, red from it on. Normal is the middle of the oil and water bars.', 46);
         const f = this.dash.feed, u = this.dash.units(), car = ['FL', 'RL'].map((c) => f.tyre('tgt', c)), say = (v) => gauges.text('press', v, u).join(' ');
+        const own = this.get('tyreFront') > 0 || this.get('tyreRear') > 0, psi = say;
         const lines = [
-            car[0] === null && car[1] === null ? 'This car has not said which tyre pressures it wants. Until it does, or you pick your own, yellow is ' + say(2.1) + ' and red ' + say(1.9) + '.'
-                : 'The car asks for ' + say(car[0]) + ' in front and ' + say(car[1]) + ' behind.',
-            'Tyres: yellow from 7 % under the target or 15 % over it, red from 15 % under.',
+            (car[0] === null && car[1] === null ? 'The car has not said which tyre pressures it wants' : 'The car asks for ' + say(car[0]) + ' in front and ' + say(car[1]) + ' behind')
+                + (own ? '; the cluster goes by yours above.' : '.'),
+            'Tyres: green from ' + psi(this.get('tyreOrange')) + ' under the target to ' + psi(tyreBand.TYRE_HIGH) + ' over it, orange to ' + psi(this.get('tyreRed')) + ' under and past that over, red further under.',
             'Temperatures: the car gives no limits. Oil and water: what B58 owners and tuners report. Transmission and intake: cautious guesses.',
         ];
-        lines.forEach((s, i) => cv.text(s, X0 + 2, 384 + i * 26, 16, C.dim, { literal: true }));
+        lines.forEach((s, i) => cv.text(s, X0 + 2, 432 + i * 26, 16, C.dim, { literal: true }));
     }
     settingsTab(cv, bottom) { this.rows(cv, bottom, GENERAL, 'Settings'); }
     mlooksTab(cv, bottom) { this.rows(cv, bottom, MLOOKS.filter((k) => this.item(k)), 'The M8 and R8 looks: pick them for a drive mode under Drive modes. Units, clock, redline and oil and water warnings are shared.'); }

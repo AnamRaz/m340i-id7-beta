@@ -2,7 +2,7 @@
   "id": "bmw_cluster",
   "title": "BMW Cluster",
   "description": "McLaren Artura style looks (supercrossed's Artura Cluster, MIT) plus Rawnaz's M8 and R8 looks, now playing and the Waze map, for BMW iDrive 7",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "vendor": "custom",
   "loggingId": "OABC",
   "autostart": true,

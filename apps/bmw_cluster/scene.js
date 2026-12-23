@@ -34,7 +34,9 @@ const polar = (a, r) => [CX + Math.sin(a * RAD) * r, CY - Math.cos(a * RAD) * r]
 const mirror = (pts) => pts.map((p) => [2 * CX - p[0], p[1]]);
 const FRAME = 2.2;
 /** The colour of a value that is this well (gauges.js judge). */
-const tone = (state, ok) => ({ hot: PAL.HOT, warn: PAL.WARN, cold: PAL.COLD, none: PAL.DIM }[state] || (ok === undefined ? PAL.TEXT : ok));
+const tone = (state, ok) => ({ hot: PAL.HOT, warn: PAL.WARN, cold: PAL.COLD, none: PAL.DIM, good: PAL.GO, mid: PAL.ORANGE }[state] || (ok === undefined ? PAL.TEXT : ok));
+/** A tyre's mark by the wheel: its pressure's colour (tyre_band.js), unless its temperature is too high. */
+const tyreMark = (p, t) => (t.state === 'hot' || t.state === 'warn') && p.state !== 'hot' ? t.state : p.state;
 
 /**
  * The shifter programme the car reports: S (lever over), M (shifting by hand), D otherwise. It comes from MDrive's
@@ -345,8 +347,8 @@ function build(art, o) {
             const left = i % 2 === 0, front = i < 2, y = Math.round(cy + (front ? -1 : 1) * Math.max(0.56 * half, 31)), wheel = Math.ceil(half * 0.46), far_ = wheel + (curved ? 66 : 82), x = left ? cx - far_ : cx + wheel;
             cell('car' + c, x, y - 30, far_ - wheel, 60, 1000, () => ['tyreP', 'tyreT'].map((k) => keyOf(k + c)()).join('|'), (a) => {
                 const p = read('tyreP' + c, feed, get, u), t = read('tyreT' + c, feed, get, u), al = { align: left ? 'right' : 'left' };
-                const worst = ['hot', 'warn', 'cold', 'ok'].filter((s) => p.state === s || t.state === s)[0], tx = left ? cx - wheel - 22 : cx + wheel + 22;
-                a.rrect(left ? cx - wheel - 14 : cx + wheel + 2, y - 20, 12, 40, 4, tone(worst), p.value === null ? 0.5 : worst === 'ok' ? 0.8 : 1, worst && worst !== 'ok' ? 0 : 2);
+                const worst = tyreMark(p, t), tx = left ? cx - wheel - 22 : cx + wheel + 22;
+                a.rrect(left ? cx - wheel - 14 : cx + wheel + 2, y - 20, 12, 40, 4, tone(worst), p.value === null ? 0.5 : 1, p.value === null ? 2 : 0);
                 // pressure and temperature with a hairline between; on the Senna the rear has them the other way round
                 const P = ['md', p.text, tone(p.state)], T = ['sm', t.text + (isNum(t.value) ? '°' : ''), tone(t.state, PAL.DIM)], two = !curved && !front ? [T, P] : [P, T];
                 a.text(two[0][0], two[0][1], tx, y - 4, two[0][2], al); a.text(two[1][0], two[1][1], tx, y + (two[1][0] === 'md' ? 25 : 21), two[1][2], al);
@@ -458,8 +460,8 @@ function build(art, o) {
             const left = i % 2 === 0, y = cy + (i < 2 ? -72 : 78), x = left ? 204 : cx + 50;
             cell('tyre' + c, x, y - 34, 148, 68, 1000, () => ['tyreP', 'tyreT'].map((k) => keyOf(k + c)()).join('|'), (a) => {
                 const p = read('tyreP' + c, feed, get, u), t = read('tyreT' + c, feed, get, u);
-                const worst = ['hot', 'warn', 'cold', 'ok'].filter((s) => p.state === s || t.state === s)[0], wx = left ? cx - 68 : cx + 52;
-                a.rrect(wx, y - 30, 16, 60, 5, tone(worst), p.value === null ? 0.4 : worst === 'ok' ? 0.7 : 1);       // fine: neutral, in every colour scheme
+                const worst = tyreMark(p, t), wx = left ? cx - 68 : cx + 52;
+                a.rrect(wx, y - 30, 16, 60, 5, tone(worst), p.value === null ? 0.4 : 1);       // green, orange or red by its pressure
                 const tx = left ? cx - 82 : cx + 82, al = { align: left ? 'right' : 'left' };
                 a.text('lg', p.text, tx, y + 2, tone(p.state), al);
                 a.text('sm', t.text + (isNum(t.value) ? '°' : ''), tx, y + 26, tone(t.state, PAL.DIM), al);
