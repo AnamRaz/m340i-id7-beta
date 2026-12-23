@@ -7,6 +7,7 @@
  * Ranges and limits are metric; text() converts to the units picked in the settings.
  */
 const isNum = (v) => typeof v === 'number' && isFinite(v);
+const tyreBand = require('./tyre_band');
 
 const GROUPS = ['Temperatures', 'Pressures', 'Engine', 'Tyres', 'Trip', 'Peaks', 'Driving'];
 /** id -> { group, name (settings page), tag (on the dash), icon, kind, min, max, need (control-unit reads),
@@ -93,13 +94,12 @@ function text(kind, v, u) {
 }
 
 /**
- * A pressure against its target, with the bands cauliflowermossgrape's Redline and Car Vitals use (MIT): red under
- * 85 %, yellow under 93 % or over 115 %. No target known: red to 1.9 bar, yellow to 2.1.
+ * A pressure against its target (tyre_band.js): 'good' (green) near it, 'mid' (orange) a few psi under or well over
+ * it, 'hot' (red) further under. The bands are the Warnings tab's settings tyreOrange and tyreRed.
  */
-function pressure(p, target) {
-    if (!isNum(target)) return p <= 1.9 ? 'hot' : p <= 2.1 ? 'warn' : 'ok';
-    const r = p / target;
-    return r < 0.85 ? 'hot' : r < 0.93 || r > 1.15 ? 'warn' : 'ok';
+function pressure(p, target, get) {
+    const b = tyreBand.band(p, target, { orange: get && get('tyreOrange'), red: get && get('tyreRed'), psi: !get || get('pressUnit') !== 'bar' });
+    return b === 'low' ? 'hot' : b || 'none';
 }
 /** What is normal for a gauge: [from, to], at least a degree apart; null when that isn't known. */
 function normal(g, get) {
@@ -114,10 +114,10 @@ function place(g, v, max, get) {
     const f = !n ? on(g.min, max, 0, 1) : v < n[0] ? on(g.min, n[0], 0, MIDDLE[0]) : v <= n[1] ? on(n[0], n[1], MIDDLE[0], MIDDLE[1]) : on(n[1], max, MIDDLE[1], 1);
     return Math.max(0, Math.min(1, f));
 }
-/** How a value is doing: 'ok' | 'cold' | 'warn' | 'hot' | 'none'. */
+/** How a value is doing: 'ok' | 'cold' | 'warn' | 'hot' | 'none'; a tyre pressure 'good' | 'mid' | 'hot' (pressure()). */
 function judge(g, v, feed, get) {
     if (!isNum(v)) return 'none';
-    if (g.tyre) { const c = g.tyre === 'low' ? feed.lowest() : g.tyre; return pressure(v, c ? feed.target(c) : null); }
+    if (g.tyre) { const c = g.tyre === 'low' ? feed.lowest() : g.tyre; return pressure(v, c ? feed.target(c) : null, get); }
     const hot = typeof g.hot === 'function' ? g.hot(get) : g.hot, w = g.warn || 0, n = normal(g, get);
     if ((hot !== undefined && v >= hot) || (g.low !== undefined && v <= g.low)) return 'hot';
     if ((hot !== undefined && v >= hot + w && !(n && v <= n[1])) || (g.low !== undefined && v <= g.low + w)) return 'warn';

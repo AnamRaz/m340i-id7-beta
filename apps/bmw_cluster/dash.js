@@ -226,7 +226,7 @@ class Dash {
         s.cells.forEach((k) => { k.last = k.key(); k.at = t0; k.draw(this.art); });
         const aa = this.asset('art', W, H, 'r8', this.art.px);
         const pal = Buffer.alloc(64, 255);
-        ['line', 'alt', 'text', 'accent', 'hot', 'gear', 'warn', 'cold', 'go', 'empty', 'full'].forEach((n, i) => sc[n].forEach((v, k) => { pal[i * 4 + k] = v; }));
+        ['line', 'alt', 'text', 'accent', 'hot', 'gear', 'warn', 'cold', 'go', 'empty', 'full', 'orange'].forEach((n, i) => sc[n].forEach((v, k) => { pal[i * 4 + k] = v; }));
         const pa = this.asset('pal', 16, 1, 'rgba8', pal);
 
         const main = s.dial || s.strip, had = this.live.dial;
@@ -422,7 +422,7 @@ class Dash {
             if (sc.bars) {
                 const r = sc.bars.ids.map((id) => gauges.read(id, f, (k) => this.get(k), this.units()));
                 this.slide('bars', [0, 1, 2, 3].map((i) => (r[i] ? r[i].frac : 0)), 0.004);
-                r.forEach((g, i) => this.set(this.live.bars, 'u_c' + i, c01((gauges.LIST[sc.bars.ids[i]].rise ? null : { hot: s.scheme.hot, warn: s.scheme.warn, cold: s.scheme.cold }[g.state]) || s.scheme.bar)));
+                r.forEach((g, i) => this.set(this.live.bars, 'u_c' + i, c01((gauges.LIST[sc.bars.ids[i]].rise ? null : { hot: s.scheme.hot, warn: s.scheme.warn, cold: s.scheme.cold, good: s.scheme.go, mid: s.scheme.orange }[g.state]) || s.scheme.bar)));
             }
             this.surge(now);
             this.indicate(now);

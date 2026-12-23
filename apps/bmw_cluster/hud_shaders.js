@@ -1855,7 +1855,7 @@ uniform float u_barS[8];   // each bar's style: 0 a line with a marker, 1 a slan
 uniform vec4 u_line[8];    // rule lines: from x, y, to x, y (all 0 = none)
 uniform float u_bgStyle;   // the backdrop: 0 the side panels' red glow on a faint weave, 1 carbon twill lit from the dial out
 uniform vec4 u_car;        // the tyre panel's car seen from above: centre x, y, half width, half length (0 = none)
-uniform vec4 u_tyre;       // its tyres FL, FR, RL, RR: 0 no reading (grey), 1 fine (green), 2 low (red)
+uniform vec4 u_tyre;       // its tyres FL, FR, RL, RR: 0 no reading (grey), 1 fine (green), 2 a little low or high (orange), 3 low (red)
 uniform vec4 u_mapHole;    // the Waze map's round window in the dial: centre x, y, radius (0 = none), how dark its foot gets 0..1
 uniform vec2 u_mapEdge;    // x: how wide its edge fades into the dial, px inward from the radius (0: a hard edge);
                            // y: the top of Waze's picture (the panel's centred 1088x480: y 120), faded in below it (0: none)
@@ -2034,7 +2034,7 @@ void main() {
             float st = k == 0 ? u_tyre.x : k == 1 ? u_tyre.y : k == 2 ? u_tyre.z : u_tyre.w;
             vec2 tc = cc + vec2(sx * (hb.x + 3.0), sy * hb.y * 0.6);
             float td = rboxd(p, tc, vec2(8.0, 22.0), 6.0);
-            vec3 tcol = st > 1.5 ? vec3(0.86, 0.16, 0.16) : st > 0.5 ? vec3(0.22, 0.72, 0.36) : vec3(0.3, 0.3, 0.33);
+            vec3 tcol = st > 2.5 ? vec3(0.86, 0.16, 0.16) : st > 1.5 ? vec3(1.0, 0.55, 0.1) : st > 0.5 ? vec3(0.22, 0.72, 0.36) : vec3(0.3, 0.3, 0.33);
             c += tcol * exp(-abs(td) / 5.0) * 0.45;              // a glowing outline, not a solid block
             c = put(c, min(tcol * 1.25, vec3(1.0)), cov(abs(td) - 1.2));
         }
@@ -5515,7 +5515,7 @@ const LXDASH = `// M8 Cluster's R8 style (not upstream; layout made by tools/gen
 // 1.00), with the Apex dash's uniforms (cdash, hud.js feeds both alike): a dark graphite ground, the panels' area a shade
 // lighter with a faint grid, a header rule; one big round rev counter: a black middle in a thin grey ring, a wide grey scale
 // band with fine white marks along its rim and a red zone, a slim red needle, the dial cut flat at the bottom strip
-// (u_panels.w); segmented bars (style 0 across, style 5 upright, 6 a thin seek line), the tyre panel's tyres (red when low)
+// (u_panels.w); segmented bars (style 0 across, style 5 upright, 6 a thin seek line), the tyre panel's tyres (orange a little off, red when low)
 // and thin rule lines. The shift light lights the band's rim red, flashing. v_uv (0,0) is the top-left.
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -5535,7 +5535,7 @@ uniform float u_barS[8];   // 0 segments across, 5 segments upright, 6 a thin li
 uniform vec4 u_line[8];    // rule lines: from x, y, to x, y (all 0 = none)
 uniform float u_bgStyle;
 uniform vec4 u_car;        // the tyre panel's car: centre x, y, half width, half length (0 = none)
-uniform vec4 u_tyre;       // FL, FR, RL, RR: 0 no reading, 1 fine, 2 low
+uniform vec4 u_tyre;       // FL, FR, RL, RR: 0 no reading, 1 fine, 2 a little off (orange), 3 low (red)
 uniform vec4 u_mapHole;
 uniform vec2 u_mapEdge;
 uniform vec4 u_glow;
@@ -5696,14 +5696,14 @@ void main() {
         vec3 off = red ? RED * 0.45 : vec3(0.24, 0.245, 0.26);
         c = put(c, mid <= b.w + 0.5 / n ? lit : off, seg);
     }
-    // the tyres beside the car (an image over them): a thin grey outline, red when low
+    // the tyres beside the car (an image over them): nothing while fine, an orange outline a little off, red when low
     if (u_car.z > 0.0) {
         vec2 cc = u_car.xy, hb = u_car.zw;
         for (int k = 0; k < 4; k++) {
             float sx = (k == 0 || k == 2) ? -1.0 : 1.0, sy = k < 2 ? -1.0 : 1.0;
             float s = k == 0 ? u_tyre.x : k == 1 ? u_tyre.y : k == 2 ? u_tyre.z : u_tyre.w;
             float td = rboxd(p, cc + vec2(sx * (hb.x + 3.0), sy * hb.y * 0.6), vec2(8.0, 22.0), 6.0);
-            vec3 tcol = s > 1.5 ? vec3(0.9, 0.16, 0.14) : vec3(0.36, 0.37, 0.4);
+            vec3 tcol = s > 2.5 ? vec3(0.9, 0.16, 0.14) : s > 1.5 ? vec3(1.0, 0.55, 0.1) : vec3(0.36, 0.37, 0.4);
             if (s > 1.5) c += tcol * exp(-abs(td) / 5.0) * 0.35;
             c = put(c, tcol, cov(abs(td) - 1.0) * step(1.5, s));
         }

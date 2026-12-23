@@ -7,6 +7,7 @@
 const styles = require('./styles');
 const gauges = require('./gauges');
 const tz = require('./tz');
+const tyreBand = require('./tyre_band');
 
 const DEF = styles.SETUPS[0].set, LIST = {};
 const choice = (key, label, options, def) => { LIST[key] = { key, label, type: 'choice', default: def, options }; };
@@ -60,8 +61,12 @@ num('normWaterLo', 'Water: normal from', '°C', normal(85, 115), 105);
 num('normWaterHi', 'Water: normal to', '°C', normal(95, 125), 113);
 num('warnTrans', 'Transmission oil: red from', '°C', range(100, 150, 5), 120);
 num('warnIntake', 'Intake air: red from', '°C', range(40, 90, 5), 65);
-num('tyreFront', 'Front tyres should have', 'bar', [0].concat(range(1.6, 3.6, 0.1)), 0);      // 0: what the car asks for
-num('tyreRear', 'Rear tyres should have', 'bar', [0].concat(range(1.6, 3.6, 0.1)), 0);
+// what the tyres should have (0: what the car asks for); 2.6 and 2.9 bar read 38 and 42 psi, a G20 M340i's (Rawnaz, Dec 23 2026)
+num('tyreFront', 'Front tyres should have', 'bar', [0].concat(range(1.6, 3.6, 0.1)), 2.6);
+num('tyreRear', 'Rear tyres should have', 'bar', [0].concat(range(1.6, 3.6, 0.1)), 2.9);
+// tyre_band.js: green to this far under, orange to "tyreRed" under, red past it (whole psi, kept in bar)
+num('tyreOrange', 'Tyres: orange from', 'bar', tyreBand.STEPS.slice(0, 6), tyreBand.DEF_ORANGE);
+num('tyreRed', 'Tyres: red from', 'bar', tyreBand.STEPS.slice(1), tyreBand.DEF_RED);
 bool('cruise', 'Cruise control under the speed', true);
 num('peakHold', 'Peaks are kept for', 's', [0, 5, 30, 60, 300, 600, 1800], 0);      // 0: until they are reset (feed.js peaks)
 bool('bcReset', 'BC button on the stalk clears the peaks', true);

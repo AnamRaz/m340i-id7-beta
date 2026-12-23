@@ -93,3 +93,14 @@
   700 to 1,100 rpm swing past.
 - kit/: Artura Cluster's car.js (poll between readings), display.js, mgu.js, hu-stub.js and build.py, which M8 Cluster
   also builds and runs with.
+
+## BMW Cluster 1.1.0 (Dec 23, 2026)
+
+- Tire pressures by range, in every look: green near the pressure they should have, orange a few psi under it (or
+  well over it), red further under. Before, a tire at its right pressure showed white, and red whenever the car's own
+  target (the one it reports) was much higher than the pressure on the door sticker.
+- The targets default to 38 psi front and 42 psi rear (2.6 and 2.9 bar); "What the car asks for" is still there.
+- New settings on the Warnings tab: "Tyres: orange from" (3 psi under) and "Tyres: red from" (6 psi under). Orange
+  over the target starts 7 psi over, for tires warmed by driving.
+- M8 and R8 looks: the pressures go by the same targets and ranges (they used a fixed 33 psi before); R8's tires
+  beside the car get an orange or red outline.

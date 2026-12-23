@@ -280,7 +280,8 @@
  *             ("own"), all on the first connection with room for them; past 28 layers in all they share one. Drawn on the
  *             CPU once; while the car stands (under 3 km/h) a few bulbs dim for a moment (at most 4 redraws a second, only
  *             those bulbs' rects sent), moving nothing changes. The rebuild log line "holiday lights" gives its boxes.
- * Text "colorBy": "verdict" colours it by the last shift's grade. Text "near": ["speed" | "rpm", i] turns it
+ * Text "colorBy": "verdict" colours it by the last shift's grade; "tyre:FL" (.. RR) by that tyre's pressure against its
+ * target (_tyreBand: green, orange, red). Text "near": ["speed" | "rpm", i] turns it
  * "nearColor" (fg) while scale label i is the one nearest the value (BMW lights up the label by the needle).
  *
  * rpm is smoothed (a 120 ms filter, 40 ms or none by the "tachResponse" setting, and the readout moves in 50 rpm steps only when it changes by 40 or
@@ -378,7 +379,8 @@ const ShiftCue = require('./shift_cue');            // the count-in shift lights
 const smartTemps = require('./smart_temps');        // "showWhen": "abnormal", temperature colours, slot bumping
 const hudHoliday = require('./hud_holiday');
 const DemoShow = require('./demo_script');
-const Garland = require('./garland');               // the holiday light string (widget type "garland")
+const Garland = require('./garland');
+const tyreBand = require('./tyre_band');       // tyre pressure green / orange / red against the target               // the holiday light string (widget type "garland")
 const { BcButton, LIGHT_IF: BC_IF } = require('./bc_button');   // the BC button on the left stalk ("bcAlt")
 // the speed limit sign (Speed Limit Info), "limitsign" widgets; only in an app that lists limit_sign.js in its shared files
 let limitSign = null;
@@ -503,6 +505,7 @@ const G_ENV_TEX = 64;                   // the envelope asset's width (R8, 64 x 
 const WARN = { oil: 'warnOil', coolant: 'warnCoolant', boost: 'warnBoost', intake: 'warnIntake', oilP: 'warnOilP' };
 const WARN_LOW = { oilP: true };
 const DIM_LEAD_SLANT = 0.22;    // Corsa's italic digits lean about this much ("dimLead")
+const TYRE_ROLE = [null, [64, 220, 104, 255], [255, 140, 26, 255], 'hot'];      // text "colorBy": "tyre:FL": none, green, orange, red (_tyreBand)
 const TYRE_LOW_BAR = 2.068;      // 30 psi: Corsa's tyres turn red under it ({{tyreLow:..}}, cotyre "low")   // these warn UNDER their limit (oil pressure: only with the engine running)
 const WARN_FLASH_MS = 300;
 // a tile's bar (the Dyno theme's "tiles") per sensor (sensors.js id): the raw reading (hud _raw) between min and
@@ -752,7 +755,7 @@ class HudApp {
         this.program = null;             // 'S' / 'M' from the MDrive gearbox display, else null (D)
         this.gradeMode = null;           // the same display for the shift grades: D / S / M, null while unknown
         this.fuelL = null; this.rangeKm = null; this.ambient = null;   // KombiIF tank / range, outside temperature
-        this.tyres = { p: {}, t: {} };                                  // TPMS pressure (bar) and temperature (C) per corner FL FR RL RR
+        this.tyres = { p: {}, t: {}, tgt: {} };                         // TPMS pressure (bar), temperature (C) and the car's target (bar) per corner FL FR RL RR
         this.activeName = null;          // the layout shown now ('off' = nothing)
         this.pixelBytes = 0;             // what the layout's image layers and glyph atlases cost of cluster-render's pixel memory
         this.atlases = new Map();        // "<conn>:<font>" -> { ref, c, ci, cols, rows, cellW, cellH, chars, bytes }: R8 assets, kept across rebuilds
@@ -1019,6 +1022,7 @@ class HudApp {
                 $pollMs: 10000,
                 statusTyrePressure: (v) => TYRE_CORNERS.forEach((k) => { this.tyres.p[k] = this._tyreBar(v && v['actualValuePressureTyre' + k + 'H']); }),
                 statusTyreTemperature: (v) => TYRE_CORNERS.forEach((k) => { this.tyres.t[k] = this._tyreC(v && v['actualValueTemperatureTyre' + k + 'H']); }),
+                statusTargetTyrePressure: (v) => TYRE_CORNERS.forEach((k) => { const b = this._tyreBar(v && v['targetPressureTyre' + k + 'H']); this.tyres.tgt[k] = isNum(b) && b >= 1 && b <= 6 ? b : null; }),
             },
             // the car's display units: the TPMS reports pressure as 0.1 x raw in the car's pressure unit and temperature
             // as the car's degrees + 40 (car_vitals, MIT; a car set to psi / F showed 32 psi as 464 psi until this was read)
@@ -2107,6 +2111,15 @@ class HudApp {
         if (!this.car.data().demo) return null;
         const rear = corner === 'RL' || corner === 'RR';
         return kind === 'p' ? (rear ? 2.5 : 2.3) : (rear ? 27 : 24);
+    }
+
+    /** A tyre's pressure against what it should have (tyre_band.js): 0 no reading, 1 green, 2 orange, 3 red. The target is
+     *  the Warnings tab's (tyreFront / tyreRear, shared with the Artura looks), else what the car asks for. */
+    _tyreBand(corner) {
+        const own = this.setting(corner[0] === 'F' ? 'tyreFront' : 'tyreRear'), car = this.car.data().demo ? null : this.tyres.tgt[corner];
+        const b = tyreBand.band(this._tyre('p', corner), own > 0 ? own : isNum(car) ? car : null,
+            { orange: this.setting('tyreOrange'), red: this.setting('tyreRed'), psi: this._us('pressure') });
+        return { good: 1, mid: 2, low: 3 }[b] || 0;
     }
 
     /** Peak hold for a gauge: the highest value of the last `hold` ms (true: 3 s), as 0..1. */
@@ -4307,6 +4320,8 @@ class HudApp {
             let s = (w.navHide && this.navShown) || smartTemps.hidden(this, w) || !this._shownNow(w) ? '' : this._resolve(w.text);   // nav turn showing / "showWhen"
             let role = w.color || 'fg';
             if (w.colorBy === 'verdict' && this.score.last) role = VERDICT[this.score.last.verdict] || role;
+            // "colorBy": "tyre:FL" (.. RR): the tyre's pressure against its target, green, orange or red (_tyreBand)
+            if (typeof w.colorBy === 'string' && w.colorBy.indexOf('tyre:') === 0) { const t = this._tyreBand(w.colorBy.slice(5)); role = t === 1 && Array.isArray(w.color) ? w.color : TYRE_ROLE[t] || role; }      // green: the layout's own (R8's)
             if (w.near && this._nearMark(w.near[0]) === w.near[1]) role = w.nearColor || 'fg';
             // a readout slot goes red / blue at the shift point only while it shows engine speed or the shift point
             const shiftish = !w.slot || ['rpm', 'shiftAt'].indexOf((this.slotSensor(this.activeName, w.slot, this.layoutSlots) || {}).id) >= 0;
@@ -4845,12 +4860,8 @@ class HudApp {
             const bars = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const b = this._barsOf(w)[i]; return b && (!b.toggle || this._toggleOn(b.toggle)) && (!b.showWhen || this._shownNow(b)) ? b : null; });
             const bv = bars.map((b) => { const v = b && b.signal ? this._raw(b.signal) : null; return isNum(v) ? q(gaugeFrac(b, v)) : 0; });
             const rv = isNum(rpm) ? q(rpm / (T[6] * 1000)) : 0;
-            // the tyre panel's tyres: 0 no reading, 1 fine, 2 low (under "tyreLow" psi, 33, as shown: rounded)
-            const low = isNum(w.tyreLow) ? w.tyreLow : 33;
-            const ts = (w.carAlways || this.setting('rightPanel') === 'tyres') && w.car ? ['FL', 'FR', 'RL', 'RR'].map((k) => {
-                const v = this._tyre('p', k);
-                return isNum(v) ? (Math.round(v * 14.5038) < low ? 2 : 1) : 0;
-            }) : [0, 0, 0, 0];
+            // the tyre panel's tyres: 0 no reading, 1 green, 2 orange, 3 red (_tyreBand: against the target, as shown)
+            const ts = (w.carAlways || this.setting('rightPanel') === 'tyres') && w.car ? ['FL', 'FR', 'RL', 'RR'].map((k) => this._tyreBand(k)) : [0, 0, 0, 0];
             const sh = this._shiftNow(now);
             const key = [].concat(bv, ts, bars.map((b) => (b ? 1 : 0))).join('|');
             if (!force && key === x.last) return;
