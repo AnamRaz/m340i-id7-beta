@@ -9,7 +9,7 @@ const gauges = require('./gauges');
 const tz = require('./tz');
 const tyreBand = require('./tyre_band');
 
-const DEF = styles.SETUPS[0].set, LIST = {};
+const DEF = styles.SETUPS.find((s) => s.id === 'artura').set, LIST = {};      // the defaults: the Artura setup (M8 and R8 come first on the page)
 const choice = (key, label, options, def) => { LIST[key] = { key, label, type: 'choice', default: def, options }; };
 const bool = (key, label, def) => { LIST[key] = { key, label, type: 'bool', default: def }; };
 const num = (key, label, unit, steps, def) => { LIST[key] = { key, label, type: 'number', unit, default: def, steps }; };
@@ -31,6 +31,8 @@ choice('centre', 'The middle', [['look', 'As the look has it'], ['speed', 'Big s
 choice('needle', 'Rev needle', [['m8', 'As M8 and R8 (quickest)'], ['quick', 'Quick'], ['balanced', 'Balanced'], ['smooth', 'Smooth']], 'm8');      // m8: dash.js revs() takes the M8 Cluster engine's revs      // glide.js FEEL
 num('bright', 'Brightness', '%', [100, 85, 70, 55, 40], 100);
 num('brightNight', 'Brightness in the dark', '%', [100, 85, 70, 55, 40], 70);      // when the car's light sensor says night; the turn signals stay at full
+// the cluster on or off: off shows BMW's own cluster in every drive mode until it is switched on again (Rawnaz, Dec 31 2026)
+bool('clusterOn', 'Cluster', true);
 bool('tint', 'Colour the gauges too', false);      // numbers, bars and lines in the colour set's main colour
 bool('tintNight', 'Colour the gauges too after dark', false);
 bool('turnArrows', 'Turn signals next to the rev counter', true);

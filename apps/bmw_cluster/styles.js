@@ -100,7 +100,11 @@ const COVERS = [].concat(MODES.map((m) => key('look', m)), MODES.map((m) => key(
 function setup(id, name, line, o) {
     return { id, name, line, set: Object.assign(every('look', o.look), every('colour', o.colour), every('panel', o.panel), every('right', o.right || 'look'), slots(o.slots), { centre: o.centre, shiftStyle: o.shift, shiftRow: !!o.row, powerArc: o.arc !== false }) };
 }
+/** A setup that only picks one look for every drive mode (the M8 and R8 looks keep their own settings, M8 & R8 tab). */
+const lookOnly = (id, name, line, look) => ({ id, name, line, set: every('look', look) });
 const SETUPS = [
+    lookOnly('m8', 'M8', 'The M8 look in every drive mode, music on the right', 'm8'),
+    lookOnly('r8', 'R8', 'The R8 look in every drive mode, music on the right', 'r8'),
     setup('artura', 'Artura', 'A look for every drive mode, M colours in Sport Plus', {
         look: ['electric', 'comfort', 'sport', 'track', 'track'], colour: ['own', 'own', 'own', 'm', 'mred'], panel: ['trip', 'trip', 'perf', 'tyres', 'gforce'], centre: 'look', shift: 'blocks',
         slots: ['coolant', 'oil', 'boost', 'fuel', 'range', 'trans', 'power', 'torque', 'boost', 'intake', 'tyreLow'],

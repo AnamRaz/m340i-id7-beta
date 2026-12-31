@@ -167,7 +167,8 @@ class Dash {
     }
 
     refresh() {
-        const mode = this.mode(), look = this.lookOf(mode), f = this.feed;
+        // "Cluster" switched off: BMW's own cluster in every drive mode, ours and the M8 and R8 looks drawing nothing
+        const mode = this.mode(), look = this.get('clusterOn') === false ? 'off' : this.lookOf(mode), f = this.feed;
         // BMW Cluster: M8 and R8 are drawn by the M8 Cluster engine (main.js wires this.external); this dash steps aside for them
         const ext = !f.drop() && styles.EXTERNAL[look] || null;
         if (this.external) this.guard('external', () => this.external(ext));
@@ -507,7 +508,7 @@ class Dash {
     status() {
         const f = this.feed, n = Object.keys(this.live).length, up = Object.keys(this.states).filter((r) => this.states[r] === 'shown').length;
         const s = !this.client || !this.client.ready ? 'Waiting for Cluster Render (install it from the Store)'
-            : f.drop() || f.hold() ? 'Waiting: the car is switching on or off' : !this.shown ? (this.want === 'off' ? "BMW's own cluster in this mode" : styles.EXTERNAL[this.want] ? (this.externalStatus ? this.externalStatus() : styles.LOOKS[this.want] + ' look') : 'Waiting for the drive mode')
+            : f.drop() || f.hold() ? 'Waiting: the car is switching on or off' : !this.shown ? (this.want === 'off' ? (this.get('clusterOn') === false ? "Cluster switched off: BMW's own cluster shows" : "BMW's own cluster in this mode") : styles.EXTERNAL[this.want] ? (this.externalStatus ? this.externalStatus() : styles.LOOKS[this.want] + ' look') : 'Waiting for the drive mode')
                 : styles.MODE_NAMES[this.shown.mode] + ' · ' + styles.LOOKS[this.shown.look] + ' · ' + Math.min(up, n) + ' of ' + n + ' layers' + (this.revRate ? ' · revs ' + this.revRate + ' times a second' : '') + (this.calm ? ' · calm' : '');
         if (s === this.lastStatus) return;
         this.lastStatus = s;

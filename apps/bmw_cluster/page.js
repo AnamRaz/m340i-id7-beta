@@ -32,7 +32,7 @@ const MINE = ['my1', 'my2', 'my3'];
 const SLOT_NAMES = { bar1: 'Bar 1', bar2: 'Bar 2', bar3: 'Bar 3 (wide)', bar4: 'Bar 4 (wide)', read1: 'Readout left', read2: 'Readout right', list1: 'My list 1', list2: 'My list 2', list3: 'My list 3', list4: 'My list 4', list5: 'My list 5' };
 const ENGINE = ['redline', 'yellowBefore', 'cutPast', 'shiftBefore', 'shiftFrom', 'shiftStyle', 'shiftRow', 'coldGuard', 'powerArc', 'engineKw', 'engineNm', 'boostMax', 'boostFx', 'tankLitres', 'fuelRow'];
 const WARN = ['warnOil', 'normOilLo', 'normOilHi', 'warnTrans', 'tyreFront', 'tyreOrange', 'warnCoolant', 'normWaterLo', 'normWaterHi', 'warnIntake', 'tyreRear', 'tyreRed'];
-const GENERAL = ['units', 'pressUnit', 'powerUnit', 'clock', 'timeZone', 'centre', 'needle', 'rate', 'sweep', 'turnArrows', 'cruise', 'show48', 'gFlip', 'cameraNotch', 'keepStrip', 'hideGear', 'autoStart', 'demo'];
+const GENERAL = ['clusterOn', 'units', 'pressUnit', 'powerUnit', 'clock', 'timeZone', 'centre', 'needle', 'rate', 'sweep', 'turnArrows', 'cruise', 'show48', 'gFlip', 'cameraNotch', 'keepStrip', 'hideGear', 'autoStart', 'demo'];
 const hex = (c) => '#' + c.map((v) => (v < 16 ? '0' : '') + Math.round(v).toString(16)).join('');
 
 // the kit's own header and settings sheet in this page's colour
@@ -64,6 +64,7 @@ class Page {
     words(k, v) {
         const s = this.item(k), u = this.dash.units();
         if (!s) return '';
+        if (k === 'clusterOn') return v ? 'On' : "Off: BMW's own cluster";
         if (s.type === 'bool') return v ? 'On' : 'Off';
         if (s.type === 'choice') { const o = s.options.find((x) => x[0] === v); return o ? o[1] : String(v); }
         if (k === 'timeZone') return tz.name(v);
@@ -89,6 +90,7 @@ class Page {
         cv.clear(C.bg);
         cv.gradientRect(0, 0, W, bottom + 8, [[0, '#15110d'], [0.5, '#08080a'], [1, C.bg]]);
         G.frame(cv, this.ctx.theme(), [], -1, [feed.demo() ? { text: 'DEMO DATA', color: '#ffb020' } : null]);
+        this.powerSwitch(cv);
         const target = cv.target;
         if (this.pick || this.save) cv.target = function () { return this; };       // the page under an open list takes no taps
         TABS.forEach((t, i) => {
@@ -105,6 +107,15 @@ class Page {
         if (this.pick) this.drawPick(cv, bottom);
         if (this.save) this.drawSave(cv, bottom);
         return this.ctx.ui.image('MAIN_GFX', cv);
+    }
+    /** The cluster's on / off switch, top left on every tab: off shows BMW's own cluster in every drive mode. */
+    powerSwitch(cv) {
+        const on = this.get('clusterOn') !== false, x = 16, y = 4, w = 252, h = 28;
+        cv.roundRect(x, y, w, h, h / 2, on ? A(C.on, 0.28) : '#ffffff14');
+        cv.strokeRoundRect(x, y, w, h, h / 2, 1, on ? A(C.on, 0.7) : '#ffffff40');
+        cv.roundRect(on ? x + w - 50 : x + 4, y + 4, 46, h - 8, (h - 8) / 2, on ? C.on : '#ffffff55');
+        cv.text(on ? 'Cluster on' : "Cluster off: BMW's own", on ? x + 18 : x + 64, y + 20, 15, on ? '#ffffff' : C.text, { font: 'bold', literal: true });
+        cv.target(x, y, w, h, () => { this.set('clusterOn', !on); }, 'power', 8);
     }
     about(t) {
         const m = this.dash.mode();
@@ -125,15 +136,16 @@ class Page {
     current() { return styles.SETUPS.find((s) => this.same(s.set)) || MINE.map((k, i) => ({ name: 'My setup ' + (i + 1), set: this.mine(k) })).find((s) => this.same(s.set)) || null; }
     setupsTab(cv, bottom) {
         label(cv, X0, 70, 'One tap sets the looks, colours and gauges. Change anything after it, then keep it as your own.');
-        const n = 4, gap = 14, w = (XW - gap * (n - 1)) / n, h = Math.floor((bottom - 84 - 2 * gap) / 3 - 2);
+        const n = 5, gap = 14, w = (XW - gap * (n - 1)) / n, h = Math.floor((bottom - 84 - 2 * gap) / 3 - 2);      // two rows of five, M8 and R8 first
         styles.SETUPS.forEach((s, i) => {
             const x = X0 + (i % n) * (w + gap), y = 84 + Math.floor(i / n) * (h + gap), on = this.same(s.set);
             const look = s.set.lookPlus, sc = styles.scheme(look, s.set.colourPlus, 100, this.get('tint'));
             box(cv, x, y, w, h, on);
-            mini(cv, x + 62, y + h / 2 - 2, 44, look, sc, s.set.centre);
-            cv.text(s.name, x + 126, y + 36, 21, '#ffffff', { font: 'bold', literal: true });
-            wrap(cv, s.line, x + 126, y + 60, w - 138, 14, 19, C.dim);
-            cv.target(x, y, w, h, () => { this.dash.apply(s.set); this.dash.show('plus', 12000); this.kick(); }, 'setup:' + s.id, 14);
+            mini(cv, x + 52, y + h / 2 - 2, 36, look, sc, s.set.centre);
+            cv.text(s.name, x + 104, y + 36, 21, '#ffffff', { font: 'bold', literal: true });
+            wrap(cv, s.line, x + 104, y + 60, w - 114, 14, 19, C.dim);
+            // a setup switches the cluster on as well: picking a look means wanting to see it
+            cv.target(x, y, w, h, () => { this.dash.apply(Object.assign({ clusterOn: true }, s.set)); this.dash.show('plus', 12000); this.kick(); }, 'setup:' + s.id, 14);
         });
         // the driver's own
         const y = 84 + 2 * (h + gap), k = (XW - gap * 2) / 3;
@@ -145,7 +157,7 @@ class Page {
             cv.text(m ? (on ? 'In use' : 'Tap to use') : 'Empty', x + (m ? 126 : 22), y + 60, 15, on ? C.onHi : C.dim, { literal: true });
             // before the card: the first target under the finger wins
             button(cv, x + k - 142, y + h / 2 - 20, 126, 40, m ? 'Replace' : 'Save here', () => { this.save = { key, i, full: !!m }; if (!m) this.keep(); this.kick(); }, 'save:' + key);
-            if (m) cv.target(x, y, k, h, () => { this.dash.apply(m); this.kick(); }, 'use:' + key, 14);
+            if (m) cv.target(x, y, k, h, () => { this.dash.apply(Object.assign({ clusterOn: true }, m)); this.kick(); }, 'use:' + key, 14);
         });
     }
     keep() { const s = this.save; this.save = null; if (s) this.ctx.settings.set(s.key, this.values()); this.kick(); }
@@ -305,7 +317,9 @@ class Page {
             if (on) cv.roundRect(bx, by, cw - 6, 42, 8, A(C.on, 0.4));
             cv.text(fit(cv, this.words(p.key, v), 18, cw - 34), bx + 16, by + 28, 18, on ? '#ffffff' : C.text, { font: on ? 'bold' : 'label', literal: true });
             cv.target(bx, by, cw - 6, 42, () => {
-                this.pick = null; this.set(p.key, v);
+                this.pick = null;
+                if (/^look/.test(p.key) && v !== 'off' && this.get('clusterOn') === false) this.dash.apply({ clusterOn: true, [p.key]: v });
+                else this.set(p.key, v);
                 const m = styles.MODES.find((q) => ['look', 'colour', 'panel', 'right'].some((t) => styles.key(t, q) === p.key));
                 if (m) this.dash.show(m);                  // a mode's own choice: show it
             }, 'pick:' + v, 8);
@@ -354,7 +368,9 @@ function mini(cv, x, y, r, look, sc, centre) {
     const gear = centre === 'gear' || centre === 'shift' || ((!centre || centre === 'look') && look !== 'electric' && look !== 'comfort');
     // BMW Cluster: the M8 and R8 looks (M8 Cluster), in their own colours: M8 two glass blades round the gear, R8 one big dial
     if (look === 'm8') {
-        [-1, 1].forEach((k) => { cv.arc(x + k * r * 1.6, y, r * 1.05, r * 1.25, k < 0 ? -30 : 150, k < 0 ? 30 : 210, '#ffffff38'); cv.arc(x + k * r * 1.6, y, r * 1.05, r * 1.25, k < 0 ? -30 : 150, k < 0 ? -18 : 162, '#e0242c'); });
+        // two glass blades either side of the gear (0 degrees up, clockwise), each with its red end at the top
+        cv.arc(x, y, r * 0.98, r * 1.22, 215, 325, '#ffffff50'); cv.arc(x, y, r * 0.98, r * 1.22, 305, 325, '#e0242c');
+        cv.arc(x, y, r * 0.98, r * 1.22, 35, 145, '#ffffff50'); cv.arc(x, y, r * 0.98, r * 1.22, 35, 55, '#e0242c');
         cv.text('4', x, y + r * 0.3, r * 0.85, '#ffffff', { align: 'center', font: 'num', literal: true });
         return;
     }
