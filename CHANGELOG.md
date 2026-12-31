@@ -104,3 +104,12 @@
   over the target starts 7 psi over, for tires warmed by driving.
 - M8 and R8 looks: the pressures go by the same targets and ranges (they used a fixed 33 psi before); R8's tires
   beside the car get an orange or red outline.
+
+## BMW Cluster 1.2.0 (Dec 31, 2026)
+
+- A Cluster switch at the top left of every settings tab (and first under Settings): off shows BMW's own cluster in
+  every drive mode, M8 and R8 included, until it is switched on again. Picking a setup or a look switches it back on.
+- M8 and R8 are one-tap cards, first on the Setups tab (the M8 or R8 look in every drive mode). They were only in each
+  drive mode's look list before. The setups now sit in two rows of five; Artura's setup is still the default.
+- The M8 look's small picture on the settings page: two blades either side of the gear.
+
